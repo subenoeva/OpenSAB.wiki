@@ -8,6 +8,7 @@ fits, the last section of this page says how to collect a log and what to includ
 
 | Symptom | Likely cause | What to do |
 |---|---|---|
+| Pairing fails right after switching from Honda's app | Honda's app is still installed, or Android keeps the old pairing | Uninstall Honda's app, forget the bike in Android's Bluetooth settings, then pair again ([[Pairing Your Bike]]) |
 | The scan finds no bike | The ignition is off, the bike is too far away, Bluetooth or the **Bluetooth** permission is off, or the BTU is already connected to another phone | Ignition on, phone close. Check Bluetooth and the permission in [[Permissions]]. Disconnect the bike from any other phone, then scan again ([[Pairing Your Bike]]) |
 | Pairing fails with "Could not pair with the motorcycle..." or "The motorcycle never finished pairing..." | The Android pairing request was missed, or an old pairing is stuck | Accept the request when it appears. If the message adds a reason, forget the bike in Android's Bluetooth settings and pair again ([[Pairing Your Bike]]) |
 | "Connection failed. Try again." | The link dropped while the app was setting up the session | Try again from the scan screen. If it repeats, report it, with a log if your build can make one (below) |

@@ -18,6 +18,19 @@ and left-hand four-way switch. The phone used was a Google Pixel 7.
 No other model has been tried. Other BTU bikes may work, but nobody has confirmed it. If you try
 one, please share what you see: [[Contributing Traces]].
 
+## Reports from riders
+
+If you have tried OpenSAB on your bike, please tell us how it went, even if it just works. Open an
+issue with the **Compatibility report** template, or send a log as described in
+[[Contributing Traces]]. Each report adds a row here.
+
+| Bike | Year | Cluster | Phone, Android | App version | Result | Notes |
+|---|---|---|---|---|---|---|
+| CB650R | 2024 | Colour TFT | Pixel 7 | 1.0.2 | Works | The development bike, ridden daily. |
+
+**Result** is one of: *Works*, *Works with problems* (say which in Notes), *Does not pair*,
+*Pairs, cluster shows nothing*.
+
 ## What happens on an untested bike
 
 The app is built so that an unknown bike degrades instead of failing.

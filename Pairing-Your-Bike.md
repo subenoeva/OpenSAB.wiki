@@ -6,6 +6,11 @@ Pairing happens once per bike. After that the phone reconnects on its own
 ## Before you start
 
 - Install the app and grant Bluetooth ([[Installing]], [[Permissions]]).
+- If you used Honda's official app with this bike, uninstall it and remove the bike from Android's
+  Bluetooth settings (forget the device named `HONDA BTU...`). The official app can keep connecting
+  to the bike, and an old pairing left in Android makes OpenSAB's pairing fail. Do this once, before
+  the first pairing. After OpenSAB has paired, do not forget the bike again (see
+  [[Troubleshooting]]).
 - Turn Bluetooth on in Android.
 - Switch the bike's ignition on and stay near it. The BTU has to be powered.
 - Be ready to accept a Bluetooth pairing request on the phone if Android shows one. On the CB650R

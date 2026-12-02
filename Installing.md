@@ -36,6 +36,11 @@ To build it you need JDK 17 or newer and the Android SDK 37. From the project fo
 Android will ask you to allow installing apps from the source you used (a browser or a file
 manager). More detail on building is on [[Building And Testing]].
 
+## Coming from Honda's app
+
+If the bike was paired with Honda's official app, uninstall that app and forget the bike in
+Android's Bluetooth settings before you pair it with OpenSAB. See [[Pairing Your Bike]].
+
 ## First launch
 
 1. Open OpenSAB. The first screen is **Permissions**, headed "Nothing here is required".
