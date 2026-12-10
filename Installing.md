@@ -16,6 +16,17 @@ server and no root.
 Some features need a newer Android. Incoming-call alerts need Android 12 or newer, and the
 notification permission is asked for on Android 13 or newer. See [[Permissions]].
 
+## With Obtainium (recommended)
+
+[Obtainium](https://github.com/ImranR98/Obtainium) installs apps straight from their GitHub releases
+and tells you when there is a new version.
+
+1. Install Obtainium on the phone, from its page.
+2. In Obtainium, tap **Add App**, paste `https://github.com/subenoeva/OpenSAB` and tap **Add**.
+   On the phone, the **Get it on Obtainium** badge on the project's main page does the same.
+3. Tap **Install**. New releases show up in Obtainium from then on, and install over the old one
+   keeping your settings and paired bikes.
+
 ## Get the APK
 
 There is no store listing. Each release on the project's **Releases** page carries a signed APK and
