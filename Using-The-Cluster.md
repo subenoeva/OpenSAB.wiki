@@ -1,19 +1,12 @@
 # Using The Cluster
 
-Once the app is connected and the cluster has switched to showing the phone's screens (see
-[[SAB Mode]]), you work it from the handlebar switch. This page covers the main menu, what each
-press does, how calls and messages take over the screen, and how to use the app without looking.
-Each feature has its own page: [[Music]], [[Calls]], [[Messages]], [[Navigation]], [[Weather]] and
-[[Voice And Sounds]].
+Once OpenSAB connects and the instrument cluster hands over its screen (see [[SAB Mode]]), you control everything from the handlebar switch. This page covers the main menu, button behavior, incoming alerts, and riding with voice prompts. Feature-specific details live on [[Music]], [[Calls]], [[Messages]], [[Navigation]], [[Weather]], [[Voice And Sounds]], [[Crash Detection]], and [[Garage Door]].
 
-Only one bike has been tested, a Honda CB650R. What the cluster looks like on a given bike has not
-been captured for this guide, so this page describes what the app sends and how it reacts to your
-presses.
+Testing so far has been done on a Honda CB650R. Exact cluster layouts vary by bike model, so this page focuses on what the app sends and how it responds to handlebar inputs.
 
 ## The root carousel
 
-The first page the app sends is the **root carousel**: a vertical list with one entry shown at a
-time. The default order is:
+The first screen OpenSAB projects is the **root carousel**, a vertical list showing one entry at a time. Its default order is:
 
 1. Weather
 2. Navigation
@@ -22,130 +15,90 @@ time. The default order is:
 5. Music
 6. Volume
 
-You can reorder the entries or hide some in **Cluster menu** in [[Settings]]. At least one entry
-always stays visible. A change applies even while the page is on the cluster.
+You can reorder or hide entries under **Cluster menu** in [[Settings]], as long as at least one entry stays visible. Changes apply right away, even during an active session.
 
-Each entry has a header (the name in the list above) and a body that shows live information:
+Each entry shows its name in the header and live status in the body:
 
-| Entry | Body while there is something to show | Select opens |
+| Entry | Body while active | Select opens |
 |---|---|---|
-| Weather | The temperature with its unit, and an icon for the conditions. With no reading yet, a "no weather" icon | The weather page. It is always open, so you can ask for a fresh reading even when none has arrived. See [[Weather]] |
-| Navigation | While Google Maps is guiding: the distance to the next turn and the maneuver arrow | The live guidance page when guiding, otherwise the navigation menu. See [[Navigation]] |
-| Phone | During a call: the caller's name or number, and "Ringing" or "In Call" | The live call when there is one, otherwise the call menu. See [[Calls]] |
-| Messages | With an unread message: the sender on the first line and the text on the second | The message when there is an unread one, otherwise the compose menu. See [[Messages]] |
-| Music | While playing: the track title and the artist | The player controls when music is playing, otherwise starts playback. See [[Music]] |
-| Volume | Nothing extra | The volume page |
+| Weather | Current temperature, unit, and condition icon. Shows a "no weather" icon if no forecast has arrived yet. | The weather page (always openable so you can request a refresh). See [[Weather]]. |
+| Navigation | Distance to the next turn and maneuver arrow while Google Maps is guiding. | The live guidance page when guiding, or the navigation menu otherwise. See [[Navigation]]. |
+| Phone | Caller name or number with "Ringing" or "In Call" during a call. | The live call page during a call, or the call menu otherwise. See [[Calls]]. |
+| Messages | Sender on line 1 and message preview on line 2 when an unread message is waiting. | The unread message if there is one, or the compose menu otherwise. See [[Messages]]. |
+| Music | Track title and artist while playing. | Playback controls when music is playing, or starts your music player otherwise. See [[Music]]. |
+| Volume | Blank. | The volume control page. |
 
-Small arrows show where you can go. An up arrow appears when there is an entry above, a down arrow
-when there is one below, and a right arrow when Select opens the entry. The list does not wrap
-around: at the first or last entry a press does nothing except play a short tone (see
-[[Voice And Sounds]]).
+Small directional arrows show where you can navigate: up when there is an entry above, down when there is one below, and right when pressing Select opens the entry. The list stops at the top and bottom instead of wrapping around; pressing past either end plays a short low tone if sound cues are on ([[Voice And Sounds]]).
 
-The status icons of the cluster are lit while something is live: music playing, muted, a phone call
-ringing or active, an unread message, navigation guiding. If you set calls or messages to
-**Ignore** in [[Settings]], the icon still lights and the entry still works, but the screen is not
-taken.
+The cluster's status indicators light up whenever a feature is active: music playing, muted, a call ringing or in progress, an unread message, or active turn-by-turn guidance. Even if you set calls or messages to **Ignore** in [[Settings]], their status indicator still lights up and you can still open them from the carousel.
 
 ## The switches
 
-The bike reports ten values to the app. Eight are presses: **Previous**, **Next**, **Back**,
-**Select**, **Menu**, **Volume up**, **Volume down** and **Mute**. Which physical switch sends which
-depends on the bike. On a CB650R a short press on the left of the four-way switch is Back. A long press
-there is reported to be Menu, but this has not yet been confirmed in a recorded session
-([[Handlebar Input]] has the full list). The tables below use the function
-names.
+The bike reports ten input values to the app, eight of which are button presses: **Previous**, **Next**, **Back**, **Select**, **Menu**, **Volume up**, **Volume down**, and **Mute**. Which physical switch sends each code depends on the bike. On a CB650R, a short press left on the four-way switch sends Back, and a long press left is reported to send Menu (though that long press has not yet been verified in a recorded session; see [[Handlebar Input]] for the full map).
 
-What a press does depends on the page you are on.
+Button behavior depends on the active screen.
 
 ### On the carousel
 
 | Press | Effect |
 |---|---|
-| Previous / Next | Move to the entry above or below |
-| Select | Open the entry |
-| Menu | Say the current entry again (useful with the voice on) |
-| Back, volume, mute | Nothing |
+| Previous / Next | Move up or down through the entries |
+| Select | Open the current entry |
+| Menu | Repeat the spoken announcement for the current entry |
+| Back, volume, mute | No effect |
 
 ### On a menu or list
 
-The Phone, Messages and Navigation menus, the list of contacts and the list of quick replies work
-alike.
+The Phone, Messages, and Navigation menus, contact lists, and quick-reply lists share the same controls:
 
 | Press | Effect |
 |---|---|
-| Previous / Next | Move up or down. On the Navigation menu, the contact list and the quick replies, the volume up and down buttons move the cursor too |
-| Select | Open the row, or choose the item under the cursor |
-| Back | One step back |
-| Menu | Straight back to the carousel |
+| Previous / Next | Move the cursor up or down. In the Navigation menu, contact lists, and quick replies, the volume up/down buttons also move the cursor. |
+| Select | Open or choose the highlighted item |
+| Back | Go back one step |
+| Menu | Jump straight back to the root carousel |
 
 ### On a feature page
 
-Every feature page gives Back and Select a meaning of its own, and the same word does not always
-mean the same thing. On the music page, for example, Back is play and pause and Select is the next
-track. Read the page for the feature before you ride.
+Back and Select change meaning from one feature page to another. On the Music page, for instance, Back toggles play/pause and Select skips to the next track. Check each feature's page before riding so the buttons do what you expect.
 
-Two things hold on almost every feature page:
+Two rules stay consistent across nearly every feature page:
 
-- **Menu** returns to the carousel. It also gives the screen back if a message had taken it.
-- **Previous / Next and the volume buttons** change the phone's music volume (unless **Handlebar Volume Control** is off in [[Settings]]). **Mute** either pauses
-  the music or mutes it, depending on **Mute action** in [[Settings]] (the default is pause).
+- **Menu** jumps back to the root carousel (and dismisses an interrupting message screen).
+- **Previous / Next and the volume buttons** adjust the phone's media volume unless **Handlebar Volume Control** is turned off in [[Settings]]. **Mute** either pauses music or mutes media volume based on **Mute action** in [[Settings]] (default: pause).
 
-The exceptions are lists, where Previous and Next move the cursor instead, and the carousel and the
-Phone and Messages menus, where the volume buttons do nothing.
+The only exceptions are cursor lists (where Previous and Next move the highlight) and the carousel, Phone menu, and Messages menu (where the volume buttons do nothing).
 
-## Menus and pop-ups
+## Menus, alerts, and interruptions
 
-A **menu** is a list with a cursor. The carousel is one. So are the Phone menu (call by voice or from
-favourites), the Messages menu (the same two rows), the Navigation menu (voice search) and the list
-of quick replies. Moving through a menu plays a short tone at each row and a lower one at the end
-of the list, when sound cues are on.
+A **menu** is any list with a moving cursor: the root carousel, the Phone and Messages menus (voice or favourites), the Navigation menu (voice search), and the quick-reply list. With sound cues enabled, moving plays a short high tone and hitting the end of the list plays a lower tone.
 
-A **pop-up** is a short message drawn over the current page. The app supports them: a pop-up closes
-with Select or Back, or by itself after a few seconds, and while it is up it takes every other
-press. On a bike that does not accept pop-ups, the app lights a status icon instead. No feature
-uses pop-ups today, so you should not meet one.
+The protocol also supports **pop-ups** (short overlays that dismiss on Select, Back, or after a few seconds), falling back to a status icon on clusters that do not support them. No current feature uses pop-ups.
 
-What does interrupt you is a call or a message:
+Instead, time-sensitive events take over the full cluster screen as dedicated pages:
 
-- A **ringing call** takes the whole screen as a page, whatever you were doing. Select answers and
-  Back declines. When the call ends you are back where you were.
-- An **unread message** takes the screen too, unless **Incoming Messages** is set to **Ignore**.
-  Depending on that setting it either asks first or reads at once. Back gives the screen back and
-  leaves the message unread: its icon stays lit and it stays in the carousel.
-- A call outranks a message. If a message is on screen and a call arrives, the call takes over. A
-  new claim on the screen replaces the old one; they do not stack.
+- **Incoming calls** take over the screen from any page when **Incoming Calls** is set to **Alert**. Select answers and Back declines. Once the call ends, the cluster returns to the screen you were on.
+- **Incoming messages** take over the screen unless **Incoming Messages** is set to **Ignore**, either asking first (**Prompt**) or reading immediately (**Read**). Pressing Back returns to your previous screen and leaves the message unread, keeping its indicator lit and its entry available in the carousel.
+- **Crash Detection** and **Garage Door** prompts can also appear on the cluster when those features are enabled (for example, a cancellable SOS countdown after a heavy impact or a one-press garage action when you approach home). See [[Crash Detection]] and [[Garage Door]].
+- **Priority**: urgent alerts outrank lower-priority screens. If a call arrives while a message is on screen, the call takes over. New interruptions replace the current one rather than stacking up.
 
-If you take the cluster back to its own screens on the bike, the app stops drawing but keeps its
-place. When the cluster shows the phone again you are on the same page. The dashboard in the app
-has a **Take the screen** button for asking again (see [[Pairing Your Bike]]).
+If you switch the bike back to its native tachometer or trip screens, OpenSAB pauses drawing and remembers where you were. When you return to SAB mode, you land on the same page. You can also tap **Take the screen** on the phone's dashboard to request the cluster display again ([[Pairing Your Bike]]).
 
-While connected, the dashboard also shows a copy of the cluster with a button for each press that
-does something on the current page. Those buttons send the same presses as the handlebar.
+While connected, the phone dashboard shows a live mirror of the cluster alongside on-screen buttons for every active handlebar action on the current page. Tapping those buttons sends the exact same commands as the physical switches.
 
 ## Riding without looking
 
-With **Voice verbosity** on **Standard** or **Advanced** in [[Settings]], the app says where you
-are. It speaks as navigation guidance audio and lowers the music while it talks. See
-[[Voice And Sounds]] for the setting and the sounds.
+With **Voice verbosity** set to **Standard** or **Advanced** in [[Settings]], OpenSAB reads out where you are as navigation guidance audio, ducking your music briefly while it speaks. See [[Voice And Sounds]] for details.
 
-- **Carousel.** Every move says the entry and its state, for example "Weather, partly cloudy, 18
-  degrees", "Messages, message from Ana", "Music, playing" and the title, "Navigation, guiding",
-  "Phone" or "Volume". With nothing to report: "Weather, no data", "Messages", "Music".
-- **Menus.** Entering says the menu name once ("Phone", "Messages" or "Navigation") and then the
-  row: "Voice call", "Favorites", "Voice compose", "Voice search". A row that cannot open says so:
-  "Voice call, unavailable" or "Favorites, empty".
-- **Pages.** Readings, forecasts, contact names under the cursor, results such as "Message sent" and
-  failures such as "I didn't catch that" are spoken.
-- **Advanced** adds what to press after each phrase, for example "Press Select to hear the forecast."
-  or, on the music page, "Select, next song. Back, pause. Up and down, volume."
+- **Carousel**: each step announces the entry and its status, such as "Weather, partly cloudy, 18 degrees", "Messages, message from Ana", "Music, playing [title]", "Navigation, guiding", "Phone", or "Volume". Empty entries say "Weather, no data", "Messages", or "Music".
+- **Menus**: opening a menu announces its title once ("Phone", "Messages", or "Navigation") followed by the highlighted row ("Voice call", "Favorites", "Voice compose", "Voice search"). Unavailable rows say so explicitly ("Voice call, unavailable", "Favorites, empty").
+- **Feature pages**: readings, forecasts, highlighted contacts, confirmations ("Message sent"), and errors ("I didn't catch that") are read aloud.
+- **Advanced mode** appends button hints after each prompt, such as "Press Select to hear the forecast." or, on the Music page, "Select, next song. Back, pause. Up and down, volume."
 
-Each phrase is cut off by the next one, so you can scroll fast. When you return to a menu, or press
-Menu on the carousel, the announcement is said again. Nothing is said during a phone call.
+Each new phrase immediately cuts off the previous one so you can scroll quickly without waiting. Returning to a menu or pressing Menu on the carousel repeats the current prompt. Voice prompts stay silent during an active phone call.
 
 ## Known limits
 
-- Only a CB650R has been tested. Other bikes may differ in what the cluster can draw.
-- Text on the cluster is short: each line is cut to 30 bytes. Long names or messages are truncated
-  on the screen, although the voice reads the whole text.
-- The spoken menu guide is covered by automated tests. It has not yet been confirmed on a bike with
-  a helmet on.
+- Only a Honda CB650R has been tested on the road so far; other Honda clusters may behave slightly differently.
+- Cluster text lines are limited to 30 bytes. Long titles, names, and messages are truncated on the display, though the voice reads the full text.
+- Spoken menu prompts are verified by automated tests, but full helmet-audio road testing is still ongoing.

@@ -1,92 +1,66 @@
 # Weather
 
-The cluster shows the current temperature and conditions for where you are, and the weather page
-reads out the next few hours. The reading is kept up to date while you ride.
+OpenSAB displays the current temperature and weather conditions on the cluster and reads out a short forecast for the next few hours, updating automatically as you ride.
 
-The app needs the **Approximate location** permission and the phone's location switch turned on
-(see [[Permissions]]). Without them the weather entry stays empty.
+Weather requires the **Approximate location** permission and Android's Location switch turned on ([[Permissions]]). Without them, the Weather entry stays empty.
 
 ## What you see
 
-On the root carousel, the Weather entry shows an icon for the conditions and the temperature with its
-unit, for example "18" followed by the unit symbol. With no reading yet it shows a "no weather" icon
-and no text. See [[Using The Cluster]].
+On the root carousel, the Weather entry displays a condition icon and the current temperature with its unit symbol. If no forecast has been fetched yet, it shows a "no weather" icon with no text ([[Using The Cluster]]).
 
-Select on that entry opens the **weather page**. The entry is always open, so you can ask for a fresh
-reading even when none has arrived yet.
+Pressing Select opens the **weather page**, even when no data is loaded yet, so you can trigger a refresh at any time:
 
-- Header "Weather".
-- First line: the temperature with its unit, then the conditions in words: Clear, Mainly clear,
-  Partly cloudy, Overcast, Fog, Rime fog, Drizzle, Freezing drizzle, Rain, Freezing rain, Snow, Snow
-  grains, Rain showers, Snow showers, Thunderstorm, Thunderstorm with hail or Unknown.
-- Second line: the name of the place. When the phone cannot give a place name, a forecast icon takes
-  the second line's place.
-- With no reading at all the page says "No Data".
-- The left action is a cancel icon and the right action a retry icon.
+- **Header**: "Weather".
+- **Line 1**: temperature and unit followed by the condition label (Clear, Mainly clear, Partly cloudy, Overcast, Fog, Rime fog, Drizzle, Freezing drizzle, Rain, Freezing rain, Snow, Snow grains, Rain showers, Snow showers, Thunderstorm, Thunderstorm with hail, or Unknown).
+- **Line 2**: place name. If the phone cannot resolve a town or city name, a condition icon appears in its place.
+- **No data**: displays "No Data" if no reading is available.
+- **Actions**: left shows a cancel icon and right shows a retry icon.
 
-Choose Celsius or Fahrenheit with **Temperature Unit** in [[Settings]]. Changing it fetches a new
-reading at once.
+You can switch between Celsius and Fahrenheit under **Navigation & weather** in [[Settings]]. Changing the unit triggers a fresh lookup right away.
 
 ## What you hear
 
-This page is mostly for listening. With the voice on (**Standard** or **Advanced**, see
-[[Voice And Sounds]]), entering it says:
+With voice prompts set to **Standard** or **Advanced** ([[Voice And Sounds]]), opening the weather page reads out:
 
-1. "The weather in" and the place, when there is one.
-2. "Now", the conditions and the temperature, for example "Now, partly cloudy, 18 degrees".
-3. Up to three lines for later, three hours apart: "In 3 hours, rain, 15 degrees", then 6 and 9
-   hours. Near the end of the data there can be fewer than three.
+1. "The weather in [place]" (when a place name is available).
+2. Current conditions: for example, "Now, partly cloudy, 18 degrees".
+3. Up to three upcoming intervals spaced three hours apart: "In 3 hours, rain, 15 degrees", followed by 6 hours and 9 hours (fewer if near the end of the forecast window).
 
-The hours are counted from the moment you hear the line, and lines about times that have already
-passed are left out. The conditions are said in a simplified vocabulary: sunny, clear, cloudy, partly
-cloudy, rain, storm, snow, fog. **Advanced** adds a hint after the first phrase.
+Intervals are counted from the moment you open the page, skipping past hours. Spoken conditions use simple words: sunny, clear, cloudy, partly cloudy, rain, storm, snow, and fog. **Advanced** mode appends a short button hint after the first phrase.
 
 ## What you control
 
 | Press | Effect |
 |---|---|
-| Select | Say the forecast again, and ask for a fresh reading |
-| Back | Back to the carousel. This also stops the voice |
-| Menu | Back to the carousel |
+| Select | Repeat the spoken forecast and request a fresh reading |
+| Back | Return to the root carousel and stop speaking |
+| Menu | Return to the root carousel |
 | Previous / Next, volume | Volume up and down |
-| Mute | Pause or mute, per **Mute action** |
+| Mute | Pause or mute (per **Mute action**) |
 
-Select speaks what the app already has straight away. The fresh reading arrives in the background
-and, when it does, the page redraws. A fresh reading is not requested again within a minute of the
-last attempt.
+Pressing Select speaks the current cached forecast immediately while requesting an update in the background. When the new reading arrives, the page refreshes. Manual refreshes are rate-limited to once per minute.
 
 ## When it updates
 
-- **At the start of a session.** The last reading saved on the phone is shown at once, if it is less
-  than two hours old, while the app looks for a new one.
-- **Every 15 minutes** after that.
-- **When you have moved.** The app skips a check when you are less than 5 km from where the last
-  reading was taken and the last reading is less than 45 minutes old. The online request is skipped
-  while you are parked.
-- **After a failed attempt**, it tries again in a minute instead of waiting 15.
-- **When you press Select** on the weather page, at most once a minute.
-- **When you change the temperature unit.**
+OpenSAB refreshes weather automatically under these rules:
 
-Updates in the background are silent. They do not speak and do not interrupt the music. A failed
-update never blanks the page: the last reading stays.
+- **Session start**: if a saved forecast is less than two hours old, it appears immediately while a fresh one is fetched.
+- **Periodic checks**: every 15 minutes by default (adjustable from 5 to 60 minutes under **Weather Check Interval** in [[Settings]]).
+- **Distance and age gate**: if you have moved less than 5 km since the last reading and it is under 45 minutes old, the network request is skipped so parked bikes do not poll unnecessarily.
+- **After an error**: retries after 1 minute instead of waiting for the full interval.
+- **Manual refresh**: pressing Select on the weather page (at most once per minute).
+- **Unit change**: switching between Celsius and Fahrenheit.
 
-If the phone has no location fix, the app uses the place of the last reading and keeps looking for a
-real one every minute.
+Background refreshes are silent and never interrupt music. If a refresh fails, the last valid forecast stays on screen. If Android temporarily has no location fix, OpenSAB falls back to the last known coordinates and keeps checking for a new fix every minute.
 
 ## Where the data comes from
 
-Weather comes from the Open-Meteo online service. It is the only online request the app makes
-itself. The request carries your position rounded to two decimals, about a kilometre, and the
-temperature unit. The place name comes from the phone's own place lookup, and it may be missing.
+Forecasts come from [Open-Meteo](https://open-meteo.com) over HTTPS. Each request sends only your coordinates rounded to two decimal places (roughly 1 km precision) and your chosen temperature unit. Place names are resolved locally through Android's geocoder and may be omitted when offline.
 
 ## Known limits
 
-- It needs a location. With **Approximate location** denied, or the phone's location switch off, the
-  weather entry stays empty.
-- The app has only approximate location. On some phones the system has no recent fix for the app
-  and the first reading of a session waits for the retry a minute later. When that happens, the
-  place and temperature shown at first come from the last reading, not from where you are now. This
-  was reproduced before a fix and has not yet been confirmed on a bike since.
-- The place name is best effort and can be missing.
-- The forecast is spoken. The cluster shows only the current reading, not the next hours.
-- With no internet there is no update. The last reading stays.
+- Requires **Approximate location**, Android's Location switch turned on, and an internet connection for updates.
+- Because weather only requests approximate location, some phones do not have a fresh fix ready the instant a session begins. In that case, the initial reading comes from the last saved forecast until the 1-minute retry succeeds (a fix is in place and awaiting on-bike verification).
+- Place names are best-effort and may be blank.
+- The cluster only displays current conditions; the 3-, 6-, and 9-hour outlook is spoken by voice.
+- Without internet access, the last saved reading remains visible until a connection returns.

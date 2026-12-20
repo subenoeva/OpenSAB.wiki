@@ -1,68 +1,52 @@
 # Installing
 
-OpenSAB is an Android app. It talks to the bike over Bluetooth Low Energy and needs no account, no
-server and no root.
+OpenSAB is an Android app that talks directly to your bike over Bluetooth Low Energy. You do not need an account or root access to use it.
 
 ## Requirements
 
-- **Android 8.0 (API 26) or newer.** This is the app's minimum version
-  (`build-logic/src/main/kotlin/opensab.android.application.gradle.kts`).
-- **A phone with Bluetooth Low Energy.** The app declares it as required, so Android will not
-  install it on a phone without it.
+- **Android 8.0 (API 26) or newer** (`build-logic/src/main/kotlin/opensab.android.application.gradle.kts`).
+- **64-bit (`arm64-v8a`) phone** for the release APK (`app/build.gradle.kts`). Almost every Android phone sold in the last several years is 64-bit ARM.
+- **Bluetooth Low Energy.** The app declares BLE as required, so Android will block installation on devices without it.
 - **A Honda motorcycle with a BTU.** See [[Compatible Bikes]].
-- No Google account and no Google Play Services are needed. The app declares no dependency on them.
-- Internet is used for the weather forecast ([[Weather]]), the map tiles of a ride's map fetched
-  only when you open it ([[Ride Log]]), and optional in-app update checks against GitHub Releases
-  (never while connected to the bike, and toggleable in [[Settings]]).
+- **No Google account or Google Play Services.** OpenSAB has no Play Services dependency.
+- **Internet is optional.** The app only goes online for weather forecasts ([[Weather]]), ride map tiles when you open a saved ride ([[Ride Log]]), the optional local AI model download ([[Local AI]]), garage webhooks if you set them up ([[Garage Door]]), and optional in-app update checks against GitHub Releases (never while connected to the bike, and toggleable in [[Settings]]).
 
-Some features need a newer Android. Incoming-call alerts need Android 12 or newer, and the
-notification permission is asked for on Android 13 or newer. See [[Permissions]].
+A few permissions and features depend on newer Android versions. Incoming-call alerts need Android 12 or newer, and Android 13 or newer asks for notification permission. See [[Permissions]] for the full breakdown.
 
 ## Install from GitHub Releases
 
-There is no store listing. Install OpenSAB once directly from GitHub Releases:
+OpenSAB is not on Google Play. Install it once from GitHub Releases:
 
-1. On your phone, open the [latest release](https://github.com/subenoeva/OpenSAB/releases/latest)
-   and download the signed `.apk` (a `.sha256` checksum file is published alongside it).
-2. Open the APK on your phone. Android will ask you to allow installing apps from the browser or
-   file manager you used.
+1. On your phone, open the [latest release](https://github.com/subenoeva/OpenSAB/releases/latest) and download the signed `.apk` (a `.sha256` checksum file is published right beside it).
+2. Open the downloaded APK. Android will ask you to allow installing apps from your browser or file manager.
 
-## Automatic in-app updates
+## Built-in updates
 
-After the initial install, OpenSAB updates itself directly from GitHub Releases — no third-party
-updater app is needed:
+Once installed, OpenSAB updates itself from GitHub Releases without a third-party store or updater app:
 
-1. On startup (only when not connected to the motorcycle), OpenSAB checks GitHub Releases for a
-   newer version.
-2. When an update is available, a banner appears on the home screen (and under **Settings › App
-   updates**). Tap it to read the release notes and download the verified APK with live progress.
-3. The first time you install an update from inside OpenSAB, the update sheet links straight to
-   Android's **Install unknown apps** toggle for OpenSAB. Once enabled, tapping **Install** hands
-   the verified APK directly to the Android package installer and keeps your settings and paired
-   bikes.
+1. On startup (only while disconnected from the bike), OpenSAB checks GitHub Releases for a newer version.
+2. When an update is ready, a banner appears on the home screen and under **Settings › App updates**. Tap it to view the release notes and download the APK.
+3. OpenSAB verifies the downloaded APK's SHA-256 checksum before handing it to Android's package installer. The first time you update in-app, it links straight to Android's **Install unknown apps** toggle for OpenSAB. Updating keeps all your settings and paired bikes.
 
-You can check manually at any time or disable automatic startup checks under **Settings › App
-updates**.
+You can check manually or turn off automatic startup checks anytime under **Settings › App updates**.
 
 ## Build from source
 
-A build you make yourself is signed with your own debug key, so it cannot update a release APK, or
-the other way round: uninstall one before installing the other. A debug build is also the one that
-records a session log for a bug report (see [[Contributing Traces]]).
+Debug builds use a separate application ID (`com.opensab.debug`) and show up in your launcher as **OpenSAB Debug**. You can keep a debug build installed **side by side** with the release APK (`com.opensab`) without uninstalling release. If you do keep both installed, turn **Auto-Connect to Motorcycle** off in the debug build so the two apps do not fight over the Bluetooth link when you turn the key.
 
-To build it you need JDK 17 or newer and the Android SDK 37. From the project folder:
+Note that session logging is enabled by default in release builds as well (controllable in [[Settings]]), so you do not need a debug build just to capture a log for a bug report (see [[Contributing Traces]]). Debug builds are mainly for development, logcat output, and running the hardware lab tools.
+
+To build from source, you need JDK 17 or newer and Android SDK 37. From the repository root:
 
 1. Run `./gradlew :app:assembleDebug`.
-2. The APK is written under `app/build/outputs/apk/debug/`.
-3. Copy it to the phone and open it, or run `./gradlew :app:installDebug` with the phone connected
-   over USB debugging.
+2. Grab the APK from `app/build/outputs/apk/debug/`.
+3. Copy it to your phone and install it, or run `./gradlew :app:installDebug` over USB debugging.
 
-More detail on building is on [[Building And Testing]].
+See [[Building And Testing]] for tests, emulators, and build details.
 
-## Coming from Honda's app
+## Coming from Honda's official app
 
-If the bike was paired with Honda's official app, uninstall that app and forget the bike in
-Android's Bluetooth settings before you pair it with OpenSAB. See [[Pairing Your Bike]].
+If your bike was previously paired with Honda's official app, uninstall that app (or at least disable its background auto-connect) and forget the bike in Android's Bluetooth settings before pairing with OpenSAB. BLE only allows one active GATT connection to the bike at a time. See [[Pairing Your Bike]].
 
 ## First launch
 
@@ -70,10 +54,8 @@ Android's Bluetooth settings before you pair it with OpenSAB. See [[Pairing Your
 
    ![The Permissions screen on first launch](images/permissions-first-launch.png)
 
-2. Grant what you want. **Bluetooth** and **Bluetooth turned on** are the two that matter: without
-   them nothing connects. Everything else only unlocks one feature each. See [[Permissions]].
-3. Press **Continue**. The screen does not open again by itself; you can reach it later from
-   **Settings**.
-4. You land on the scan screen, "Motorcycle Discovery". Next step: [[Pairing Your Bike]].
+2. Grant what you need. **Bluetooth** and **Bluetooth turned on** are required to connect; everything else is optional and only unlocks its own feature. See [[Permissions]].
+3. Tap **Continue**. This screen will not pop up again automatically, though you can always reopen it from **Settings**.
+4. You land on the scan screen, "Motorcycle Discovery". Head to [[Pairing Your Bike]] next.
 
 ![The scan screen](images/scan-screen.png)

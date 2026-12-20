@@ -1,8 +1,8 @@
 # Handlebar Input
 
-The BTU reports handlebar presses to the phone. It sends no meaning with them: no screen, no
-action, only which function was pressed. This page describes that byte and how OpenSAB turns it
-into an action.
+The BTU forwards raw handlebar button presses to the phone as single-byte function ids without
+attaching screen context or semantics. This page documents the wire format and how OpenSAB
+dispatches incoming events.
 
 ## One byte per press
 
@@ -25,15 +25,15 @@ Two conditions must hold before any press arrives:
   [[Function Assignment]]. A button whose function was not registered stays silent.
 - **Notifications are armed.** The phone enables notifications on FunctionNotificationSource
   before anything is written to the DataCommunication service, and waits up to 2 seconds for the
-  subscription to be armed. If it is not armed in time, the connection fails: a session that
-  cannot hear the handlebar, or the [[SAB Mode]] verdict, is of no use.
+  subscription to arm. If it times out, the connection fails, because without this subscription the
+  phone receives neither button presses nor [[SAB Mode]] verdicts.
 
 Code: `sab/session/src/main/kotlin/com/opensab/sab/session/input/InputDispatcher.kt`.
 
 ## Buttons 1-8 and modes 9-10
 
-The byte takes ten values. The first eight are presses. The last two are not presses at all: they
-are the cluster reporting its display mode.
+Ten values are defined: `0x01` through `0x08` report button presses, while `0x09` and `0x0A` report
+cluster display mode transitions.
 
 | Byte | `FunctionId` | Event |
 |---|---|---|
@@ -61,10 +61,10 @@ The cluster returning to its own screens arrives like this:
 0A
 ```
 
-The names describe functions, not physical buttons. Which switch on the handlebar sends which byte
-depends on the motorcycle's switchgear. On a CB650R, for example, a short press left sends `BACK`.
-A long press left has been reported to send `MENU`, but no recorded session confirms it yet. Either
-way the BTU tells presses apart, and the phone only sees the resulting byte.
+Names reflect logical functions rather than physical switches; mapping physical gestures to
+`FunctionId` values happens inside the motorcycle's switchgear and BTU. On a CB650R, for example, a
+short press left sends `BACK` (a long press left is reported to send `MENU`, though not yet
+confirmed in a recorded session).
 
 The byte values are the same ones registered during assignment. The full list lives in
 `sab/protocol/src/main/kotlin/com/opensab/sab/protocol/assignment/FunctionId.kt` and on
@@ -83,15 +83,13 @@ The parser returns no event for:
 0B
 ```
 
-OpenSAB logs such a payload as unrecognized, with its bytes in hex, and drops it. Nothing else
-happens: the session keeps running and the next valid byte is handled normally. An unknown byte
-never becomes a guessed button.
+OpenSAB logs unrecognized payloads in hex and drops them without disturbing the session or guessing
+a fallback button.
 
 ## From event to action
 
-The motorcycle does not know what a button means. `SELECT` is the same byte whether the rider is
-in a menu, on the music screen or looking at an incoming call. The phone decides what it does,
-based on what it is showing at that moment.
+Button interpretation lives entirely on the phone: `SELECT` always arrives as `0x04`, and its effect
+depends on the currently active screen.
 
 Every event goes into a single stream in `DefaultInputDispatcher`. From there:
 
@@ -115,10 +113,7 @@ what each button does in practice.
 
 ### Presses from the app
 
-The dashboard in the app mirrors the cluster screen and lets the user press its buttons.
-Those presses enter the same stream as handlebar presses, as `ButtonPressed` events. The engine
-cannot tell them apart, so the app and the cluster always react the same way to the same press.
-An event records where it came from, but only for the log.
-
-The dispatcher refuses an app press unless the cluster has granted `SAB_MODE`, for the same reason
-the engine ignores handlebar presses outside it.
+Button presses from the app's cluster mirror enter the same `DefaultInputDispatcher` stream as
+`ButtonPressed` events, so the engine handles them identically to physical handlebar presses (event
+source is recorded for logging only). Just like handlebar input, app presses are dropped unless the
+cluster is in `SAB_MODE`.

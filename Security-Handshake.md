@@ -1,26 +1,25 @@
 # Security Handshake
 
-Before the BTU accepts assignment or projection, the phone must hold a session key the BTU agrees
-on. This page describes how that key is obtained, checked and kept. The steps are described here;
-the keys and cipher parameters stay in the code files listed at the end.
+Before accepting assignment or projection commands, the BTU requires the phone to prove it holds a
+shared AES-128 session key. This page documents the key exchange, validation sequence, and key
+storage lifecycle; exact cipher parameters live in the source files listed at the end.
 
 ## Why there is a handshake
 
-The BTU mints an AES-128 session key and hands it to the phone. On every connection the phone proves
-it still holds that key. Only then does the session move on to [[Vehicle Identity]] and
-[[Function Assignment]].
+The BTU generates an AES-128 session key and delivers it to the phone during initial pairing. On
+every connection, the phone must prove it still holds that key before proceeding to
+[[Vehicle Identity]] and [[Function Assignment]].
 
-A few properties follow from how the exchange is built:
+Protocol properties:
 
-- **It is local.** No server, token, pre-shared secret or certificate is involved.
-- **It is not authenticated.** The phone makes a fresh RSA key pair and sends the public modulus in
-  the clear. The BTU signs nothing. Anyone in range who can bond with the bike can run it.
-- **The cipher modes are fixed by the BTU.** RSA without padding and AES in ECB mode are what the
-  BTU understands. A "better" mode such as OAEP, CBC or GCM breaks the link. OpenSAB copies these
-  modes for compatibility. They are not a security choice.
-- **Link confidentiality comes from the BLE bond**, not from this key. In OpenSAB the session key is
-  used only for the validation step below. Assignment records and projection frames travel as plain
-  bytes over the encrypted BLE link. See [[BLE Transport]].
+- **Local only:** no server, token, pre-shared secret, or certificate is involved.
+- **Unauthenticated:** the phone generates a fresh RSA key pair and sends its public modulus in the
+  clear. The BTU signs nothing, so any bonded device in range can complete the exchange.
+- **Fixed cipher modes:** the BTU requires unpadded RSA and AES-128-ECB. OpenSAB uses these modes
+  strictly for wire compatibility; OAEP, CBC, or GCM will break the handshake.
+- **Validation only:** link confidentiality comes from the BLE bond (see [[BLE Transport]]).
+  OpenSAB uses the session key only for the validation step below; assignment records and projection
+  frames travel unencrypted over the bonded BLE link.
 
 ## Steps
 
@@ -34,8 +33,8 @@ through a notification.
    key from an earlier exchange. The phone loads its stored key for this bike and goes straight to
    validation (step 4). Any other value means a full exchange (steps 1 to 3).
 
-If the BTU reports `0x01` and the phone has no stored key for that bike, the session fails. The
-phone cannot validate a key it does not have.
+If the BTU reports `0x01` and the phone has no stored key for that bike, validation cannot proceed
+and the session fails.
 
 ### Key exchange (first pairing, or when the BTU asks for it)
 
@@ -107,21 +106,20 @@ sequenceDiagram
 
 ## Session key lifetime
 
-- **Who creates it:** the BTU, during a key exchange. The phone never picks the key.
-- **Where it lives on the phone:** in a per-bike entry keyed by the bike's Bluetooth address. The
-  value is sealed with a key held in the Android Keystore, so the key never sits on disk in the clear
-  (`sab/session/src/main/kotlin/com/opensab/sab/session/crypto/PersistentSecureKeyStore.kt`).
-- **When it is written:** after every successful validation, whether the key came from a fresh
-  exchange or from storage.
-- **When it is reused:** on every connection where `SecurityStatus` reads `0x01`. It must still pass
-  validation each time.
-- **When it is discarded:** when the rider forgets the bike in OpenSAB's settings, or presses
-  **Reset Session Keys**, which deletes the stored keys of every bike. Either way, if the BTU still
-  reports `0x01`, the next session fails as described in step 0. A stored value
-  that does not decode to exactly 16 bytes counts as missing, so a corrupt entry never produces a
-  half-working session.
+The BTU generates the session key during key exchange; the phone never chooses it. OpenSAB stores
+each key under the bike's Bluetooth address, sealed with an Android Keystore key so it never sits on
+disk in the clear
+(`sab/session/src/main/kotlin/com/opensab/sab/session/crypto/PersistentSecureKeyStore.kt`).
 
-The RSA key pair lives only for the length of one exchange. It is never stored.
+The key is persisted after every successful validation (whether freshly exchanged or loaded from
+storage) and reused whenever `SecurityStatus` reads `0x01`, though it must still pass validation on
+each connection. Any stored entry that does not decode to exactly 16 bytes is treated as missing so
+a corrupt entry cannot produce a partial session.
+
+Stored keys are removed when the rider forgets a bike in OpenSAB settings or triggers **Reset
+Session Keys** (which deletes stored keys for all bikes). If the BTU still reports `0x01`
+afterwards, the next session fails at step 0. The ephemeral RSA key pair lives only for a single
+exchange and is never stored.
 
 ## Frame integrity
 
@@ -138,13 +136,13 @@ The assignment records and projection frames OpenSAB writes after the handshake 
 receipt: a malformed frame comes back rejected, with the position of the offending byte. See
 [[Receipts And Errors]].
 
-A CRC mismatch is reported as its own exception type (`ChecksumMismatchException`). It is not one of
-the security session exceptions, because a bad checksum is a wire-format fault, not a key problem.
+A CRC mismatch throws `ChecksumMismatchException` rather than a security session exception,
+distinguishing wire corruption from key rejection.
 
 ## Where the constants live
 
-Key sizes, cipher transformations, the RSA public exponent and the block layout (inside the handshake) are in the code, not
-on this page:
+Key sizes, cipher transformations, the RSA public exponent, and internal block layouts are defined
+in the following files:
 
 | File | What it holds |
 |---|---|

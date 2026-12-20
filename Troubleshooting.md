@@ -1,107 +1,79 @@
 # Troubleshooting
 
-Find your symptom in the table, then follow the link to the page that covers it. Only one bike, a
-Honda CB650R, has been tested, so on other bikes some of these causes may not apply. If nothing here
-fits, the last section of this page says how to collect a log and what to include in a report.
+Look up your symptom in the table below and follow the link to the relevant feature page. Testing so far has focused on a Honda CB650R, so other Honda models may behave slightly differently. If your issue is not listed, the second half of this page explains how to share a session log and what details to include in a bug report.
 
-## Symptom, likely cause, what to do
+## Common issues
 
-| Symptom | Likely cause | What to do |
+| Symptom | Likely cause | What to try |
 |---|---|---|
-| Pairing fails right after switching from Honda's app | Honda's app is still installed, or Android keeps the old pairing | Uninstall Honda's app, forget the bike in Android's Bluetooth settings, then pair again ([[Pairing Your Bike]]) |
-| The scan finds no bike | The ignition is off, the bike is too far away, Bluetooth or the **Bluetooth** permission is off, or the BTU is already connected to another phone | Ignition on, phone close. Check Bluetooth and the permission in [[Permissions]]. Disconnect the bike from any other phone, then scan again ([[Pairing Your Bike]]) |
-| Pairing fails with "Could not pair with the motorcycle..." or "The motorcycle never finished pairing..." | The Android pairing request was missed, or an old pairing is stuck | Accept the request when it appears. If the message adds a reason, forget the bike in Android's Bluetooth settings and pair again ([[Pairing Your Bike]]) |
-| "Connection failed. Try again." | The link dropped while the app was setting up the session | Try again from the scan screen. If it repeats, report it, with a log if your build can make one (below) |
-| The app says it is connected, but the cluster still shows its own screens | The cluster has not switched to the phone's screens, or you took the screen back on the bike | On the dashboard, press **Take the screen** ("The cluster owns the screen"). If the card says the cluster has not handed over its screen, press the d-pad on the handlebar and ask again. The app cannot send the cluster back to its own screens, that is done on the bike ([[Pairing Your Bike]], [[SAB Mode]]) |
-| The cluster stays blank while connected | **Notification access** is off, so nothing reaches the cluster | Grant it in [[Permissions]]. Music, calls, messages and navigation all depend on it |
-| The connection drops when the phone is in a pocket or the screen is off | Android put the app to sleep | Allow **Unrestricted battery** in [[Permissions]], and keep **Notifications** granted on Android 13 and newer so the connection service has its notification |
-| It does not reconnect when I turn the key | **Auto-Connect to Motorcycle** is off, the bike was never saved, or Android stopped the service | Check the switch in [[Settings]]. Pair the bike once from the scan screen. Allow **Unrestricted battery** ([[Pairing Your Bike]]) |
-| It disconnected when I switched the bike off | Expected: **Auto-Disconnect on Shutdown** stops the connection service when the link is lost | Nothing to do. Turn the switch off in [[Settings]] if you want the service to stay |
-| It still misbehaves after changing the bike | The saved profile does not match the bike | Check **Name**, **Type** and **Cluster** under **Paired Motorcycles** ([[Settings]]). Do not use **Reset Session Keys** or forget the bike to fix it: the bike may then refuse the phone until its own pairing is reset. Report the problem instead, with a log if your build can make one (below) |
-| Colours look wrong or the cluster shows odd text | The cluster type in the bike's profile does not match the real display | Change **Cluster** under **Paired Motorcycles** ([[Compatible Bikes]]). It applies on the next connection |
-| Music does not show on the cluster | **Notification access** is off, the player publishes no media controls, or nothing is playing | Grant access ([[Permissions]]). Start playback once from the player. The Music entry shows the title while it plays ([[Music]]) |
-| Select on Music ends on "App Error" | The player did not start within 8 seconds | Start it once by hand. Allow **Display over other apps** for a start with the phone locked ([[Music]]) |
-| **Play on start-up** is unavailable for a player | Spotify does not let other apps browse its library | Music still starts and is controlled. See [[Music]] |
-| Google Maps does not guide, or the cluster shows "Select on phone" or "Unlock your phone" | The route needs a choice on the phone, or the phone was locked when the route was sent | Choose the place on the phone, or unlock it. Keep Maps open so a route from a locked phone is not lost ([[Navigation]]) |
-| The cluster shows no turns while I navigate | Only Google Maps is read, and **Notification access** must be on | Use Google Maps with guidance running ([[Navigation]]) |
-| The cluster shows "No navigation app" | Google Maps is not installed | Install it ([[Navigation]]) |
-| I hear nothing | **Voice verbosity** is **None**, the phone has no text-to-speech voice for its language, the phone is silent or in Do Not Disturb, or a call is in progress | Set **Standard** or **Advanced** in [[Settings]]. Check the phone's text-to-speech settings and volume. The voice stays quiet during a call ([[Voice And Sounds]]) |
-| I hear the voice but not the tones | **Sound cues** are off, or the channel the tones use is muted | Turn **Sound cues** on. The tones follow the notification volume, or the music volume with a headset connected ([[Voice And Sounds]]) |
-| "I didn't catch that", "No network" or "Open OpenSAB for mic" | Nothing was heard, the phone's speech service needs a connection, or Android silenced the microphone | See the table of cluster lines in [[Voice And Sounds]]. For the last one, open the app on the phone once |
-| Calls do not ring on the cluster | Older than Android 12, **Notification access** is off, or **Incoming Calls** is set to **Ignore** | See [[Calls]] |
-| A message does not appear on the cluster | **Notification access** is off, or **Incoming Messages** is set to **Ignore** | See [[Messages]] |
-| No ride is recorded | **Precise location** is missing: it was never asked for after an update, only approximate location is allowed, or it was denied. Or **Record rides** is off | Tap the card on the **Rides** tab, or the button on the ride chip. If Android no longer asks, turn on **Use precise location** in OpenSAB's Android settings. See [[Ride Log]] |
-| No weather | **Approximate location** or the phone's location switch is off, or there is no internet | See [[Weather]] and [[Permissions]] |
-| A handlebar press does something unexpected | Back and Select mean different things on each page | See [[Using The Cluster]] |
-| The bike is one nobody has tested and things look odd | The cluster may differ from the CB650R | Get a log, and see [[Contributing Traces]] |
+| Pairing fails right after switching from Honda's official app | Honda's app is still installed, or Android still holds the old pairing | Uninstall Honda's app, forget the `HONDA BTU...` entry in Android's Bluetooth settings, and pair again ([[Pairing Your Bike]]) |
+| Scan finds no bike | Ignition is off, phone is out of range, Bluetooth or the Bluetooth permission is off, or the BTU is connected to another phone | Turn ignition on and move closer. Check Bluetooth and permissions in [[Permissions]]. Disconnect any other phone and scan again ([[Pairing Your Bike]]) |
+| "Could not pair with the motorcycle..." or "The motorcycle never finished pairing..." | The Android pairing dialog was missed, or an old bond is stuck | Accept the Android pairing dialog when it appears. If the error includes a specific reason, forget the bike in Android Bluetooth settings and retry ([[Pairing Your Bike]]) |
+| "Connection failed. Try again." | The BLE link dropped during session setup | Retry from the scan screen. If it repeats, share a session log (see below) |
+| Connected, but the cluster stays on its own screens | The cluster has not handed over the display, or you switched back on the bike | Tap **Take the screen** on the dashboard. If the card says the cluster has not handed over its screen, press the handlebar d-pad once (this also clears any cluster warning) and ask again. Returning to native screens is always done on the bike ([[Pairing Your Bike]], [[SAB Mode]]) |
+| Cluster stays blank while connected | **Notification access** is off | Grant **Notification access** in [[Permissions]]. Music, calls, messages, and navigation all require it |
+| Connection drops when the phone is locked in a pocket | Android put OpenSAB to sleep | Grant **Unrestricted battery** in [[Permissions]], and keep **Notifications** enabled on Android 13+ so the foreground service stays visible |
+| Does not auto-reconnect when turning the key | **Auto-Connect to Motorcycle** is off, the bike was never saved, or Android killed the service | Check **Auto-Connect to Motorcycle** under **Settings › Bike & connection**, make sure the bike was paired once via the scan screen, and allow **Unrestricted battery** ([[Pairing Your Bike]]) |
+| Disconnects when turning the bike off | Normal behavior when **Auto-Disconnect on Shutdown** is on | Turn **Auto-Disconnect on Shutdown** off under **Settings › Bike & connection** if you want the service to remain active |
+| Misbehaves after switching bikes | Saved bike profile does not match the current display | Check **Name**, **Type**, and **Cluster** under **Settings › Bike & connection › Paired Motorcycles** ([[Settings]]). Avoid resetting session keys or forgetting the bike unless asked, as the bike may refuse connections until its own pairing is cleared. Export a session log instead |
+| Colours look wrong or text looks garbled | Cluster type in the bike profile does not match the hardware | Switch **Cluster** between Colour and Segments under **Paired Motorcycles** ([[Compatible Bikes]]); takes effect on the next connection |
+| Music does not show on the cluster | **Notification access** is off, nothing is playing, or the player publishes no media session | Grant **Notification access** ([[Permissions]]) and start playback once in your player ([[Music]]) |
+| Selecting Music shows "App Error" | The player did not respond within 8 seconds | Start the player once manually. Grant **Display over other apps** so OpenSAB can start it while locked ([[Music]]) |
+| **Play on start-up** is greyed out | Spotify blocks other apps from browsing its library | Playback start and handlebar controls still work normally ([[Music]]) |
+| Google Maps does not start, or cluster shows "Select on phone" / "Unlock your phone" | Maps needs you to pick among multiple results, or the phone was locked while Maps was closed | Pick the place on the phone, or unlock it. Keeping Google Maps open avoids dropped routes when locked ([[Navigation]]) |
+| No turns appear while navigating | Only Google Maps is read, or **Notification access** is off | Use Google Maps with active turn-by-turn guidance and check [[Permissions]] ([[Navigation]]) |
+| Cluster shows "No navigation app" | Google Maps is not installed | Install Google Maps ([[Navigation]]) |
+| No spoken voice prompts | **Voice verbosity** is **None**, no TTS voice is installed, phone is muted / in Do Not Disturb, or a call is active | Set **Voice verbosity** to **Standard** or **Advanced** in [[Settings]], check Android TTS and volume, and remember voice stays silent during calls ([[Voice And Sounds]]) |
+| Voice works, but no sound cues | **Sound cues** is off, or the cue audio channel is muted | Enable **Sound cues** in [[Settings]]. Cues use notification volume on speaker and media volume on a headset ([[Voice And Sounds]]) |
+| "I didn't catch that", "No network", or "Open OpenSAB for mic" | No speech heard, speech recognizer needs data, or Android blocked background mic access | Check the microphone error table on [[Voice And Sounds]]. For "Open OpenSAB for mic", open the app once on the phone |
+| Incoming calls do not ring on the cluster | Phone runs older than Android 12, **Notification access** is off, or **Incoming Calls** is set to **Ignore** | See [[Calls]] |
+| Messages do not show on the cluster | **Notification access** is off, **Incoming Messages** is set to **Ignore**, or the app is not on the supported list | See [[Messages]] |
+| Rides are not recorded | **Precise location** is missing (or only approximate is granted), or **Record rides** is off | Tap the prompt card on the **Rides** tab or the Bike tab ride chip. If Android does not show the dialog, enable **Use precise location** under OpenSAB's Android settings ([[Ride Log]]) |
+| Weather stays empty | **Approximate location** or Android's Location toggle is off, or there is no internet connection | See [[Weather]] and [[Permissions]] |
+| Handlebar button does something unexpected | Back and Select have different actions on different pages | Check the button tables on [[Using The Cluster]] |
+| Untested bike model behaves oddly | Your cluster may expect different frames than a CB650R | Share a session log and see [[Contributing Traces]] |
 
 ## Getting a log for a bug report
 
-A log turns "it does not work" into something that can be fixed. It says how far the connection
-got and what the bike answered.
+A session log shows exactly how far the connection progressed, which frames were sent, and how the motorcycle responded.
 
-### From the app
+### From inside the app (recommended, works on all builds)
 
-The app records each connection as a session and can share it. This works without a computer.
+Session logging is **enabled by default in both release and debug builds**, so you do not need a computer or a special build to capture a log. Everything stays locally on your phone until you choose to share it.
 
-1. Reproduce the problem: connect, do the thing that fails, and leave the app open for a while.
-2. Open **Settings** and find the **Session log** section.
-3. Press **View sessions**. The list shows the newest session first. Each line says how many frames
-   were sent and how many were rejected, and whether the screen came up ("screen in ... s" or "no
-   screen"). **Only with ⚠** shows only the sessions that had a problem.
-4. Open the session, or select several, and press **Share this session**, **Share** or **Share all**.
-5. Read the **Before sharing** notice, then choose where to send the file.
+1. Open **Settings › Advanced & diagnostics › Session log** and verify that **Record session log** is turned on.
+   - If you are reporting a screen layout, colour, or protocol issue, also switch on **Verbose Protocol Logging** right below it in **Advanced & diagnostics**. That adds byte-by-byte frame dumps to the session log (on by default in debug builds, off in release builds until you turn it on).
+2. Reproduce the problem: connect to the bike, trigger the issue, and wait a few seconds.
+3. Return to **Settings › Advanced & diagnostics › Session log** and tap **View sessions**.
+4. Sessions are listed newest first, showing frame counts, rejected frames, and whether the cluster handed over its screen ("screen in ... s" or "no screen"). Toggle **Only with ⚠** to filter to sessions with errors.
+5. Open the session (or select several) and tap **Share this session**, **Share**, or **Share all**.
+6. Review the **Before sharing** notice and pick where to save or send the ZIP file. (If packaging fails, the app displays "Could not build the file".)
 
-The app builds one zip file and hands it to Android's share sheet. If it cannot build the file it
-says "Could not build the file".
+**Inspect the ZIP before posting it publicly.** As the notice warns, the log can include contact names, phone numbers, and message text that reached the cluster. Open the exported files, search for personal details, and redact them before attaching to a public issue. If you prefer not to post a log publicly, mention that in the issue and offer to share it privately.
 
-**Check the log before you attach it to a public issue.** The notice says it: "The log includes
-names, numbers and message texts." That means contacts' names, phone numbers and the text of messages
-that reached the cluster. Open the file, search for anything personal, and remove it. If you would
-rather not post it, say so in the report and offer it privately.
+### With adb (debug builds only)
 
-The session log is only recorded by debug builds, which is what you get when you build the app from
-source ([[Installing]]). If **Settings** has no **Session log** section, your build records nothing.
-Install a debug build, reproduce the problem again and share that.
+If you built a debug APK from source and have a computer with `adb` and USB or wireless debugging enabled, you can also pull live logcat output. Release builds do not write to logcat, so use the in-app **Session log** above for release APKs.
 
-**On a release build there is no log to send.** Report without one, or install a debug build to
-capture one. A report without a log is still useful if it says what you did and what you saw (see
-the list at the end of this page).
-
-### With adb, if you are comfortable with it
-
-You need a computer with `adb` and USB debugging (or wireless debugging) on the phone. This gets the
-app's lines from the phone's log. The app writes each line to both this log and the session log, but
-only in a debug build: a release build writes almost nothing to either, so this is useful on a debug
-build only.
+Clear the buffer first:
 
 ```
 adb logcat -c
 ```
 
-Reproduce the problem, then, with the app still running:
+Reproduce the problem, then dump the app's log while OpenSAB is still running:
 
 ```
 adb logcat -d -v threadtime --pid=$(adb shell pidof com.opensab) > opensab-log.txt
 ```
 
-The first command clears the phone's log buffer so the file holds only this attempt. The second
-writes the lines from the app's process to `opensab-log.txt`. If the app was restarted after the
-problem, the process id is new and the file will miss what came before. In that case leave out
-`--pid=...` and search the full log for `opensab`. In Windows PowerShell, run
-`adb shell pidof com.opensab` first and paste the number after `--pid=`.
+If OpenSAB restarted after the failure, its process ID changed; drop `--pid=...` and filter the full dump for `opensab`. In Windows PowerShell, run `adb shell pidof com.opensab` separately and paste the number after `--pid=`.
 
-The same warning applies: the file can contain names, numbers and message text. Read it and remove
-them before posting.
+Check and redact personal data (names, numbers, message text) before sharing `opensab-log.txt`.
 
-For more detail, use **Verbose Protocol Logging** in [[Settings]]. It adds the frames sent to the bike,
-byte by byte, which is worth attaching to a report about a screen that looks wrong. It is on by
-default in debug builds. Only debug builds write this log at all, so in a release build the switch
-changes nothing you can see.
+### What to include in a bug report
 
-### What to include in the report
-
-- The bike model and year, and the phone model and Android version.
-- What you did, what you expected and what happened.
-- Whether it happens every time.
-- The log, if your build can make one, once you have checked it for personal data.
+- Bike model and year, plus phone model, Android version, and OpenSAB version.
+- Steps to reproduce, what you expected, and what happened instead.
+- Whether the problem happens every time or intermittently.
+- The exported session log ZIP (with any personal data redacted).

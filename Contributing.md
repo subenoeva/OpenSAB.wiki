@@ -1,106 +1,74 @@
 # Contributing
 
-Read [[Architecture]] and [[Invariants]] first, then [[Building And Testing]] to get a green build.
-This page lists the working rules. Each comes with its reason, because a rule with no reason gets
-argued with.
+Before writing code, read [[Architecture]], [[Invariants]] and [[Building And Testing]]. This page lays out the engineering conventions we follow and the practical reason behind each one.
 
-Riders with a different bike can help without writing code: see [[Contributing Traces]].
+If you ride a different Honda model and want to help expand compatibility without writing code, see [[Contributing Traces]]. Compatibility reports from untested Honda clusters are always welcome, as are independent client implementations built from our protocol docs (for instance, an iOS CoreBluetooth client written against [[Protocol Overview]]).
 
-## Test first, starting from bytes
+## Test first, starting from wire bytes
 
-Development is strict TDD: a failing test, the minimum code to pass it, a refactor, then one atomic
-commit.
+We follow strict TDD: write a failing test first, implement the minimum code to pass it, refactor, and make an atomic commit.
 
-For anything on the wire, the failing test starts from **byte vectors**, not from the implementation
-you are about to write. Write the expected bytes by hand from what a trace or the protocol pages
-show, then make the encoder produce them. A test derived from the code you have just written
-proves that the code agrees with itself. Tests that encoded a wrong wire format have passed their
-gate before.
+Whenever a change touches the BLE wire format, derive the failing test from **known byte vectors** taken from a capture or the protocol documentation, then build the encoder to match those bytes. Writing a test directly from your own implementation only verifies that the code agrees with itself, and we have had wire-format bugs pass unit tests that way in the past.
 
-The unit suite does not shrink. A change that deletes tests to go green is rejected.
+Do not delete tests to make a branch pass; the unit test suite should only grow or stay the same size.
 
-## One owner per shared resource
+## Single ownership of shared resources
 
-Every coroutine scope, timer, counter and write path has one owner, named in the class's KDoc. When
-you add one, write the sentence: who creates it, who ends it, who may only ask. If you cannot
-write it, the design is not finished.
+Every coroutine scope, timer, counter and BLE write path must have one clear owner named in its KDoc: who creates it, who closes it, and who is only allowed to request a close. If that sentence is hard to write, the boundary probably needs another pass before merging.
 
-The reason is that the real bugs in this code base are ambiguous ownership, not wrong logic, and no
-unit test sees them, because each piece in isolation does the right thing. The walk-through is on
-[[Session Lifecycle]].
+Almost every tricky bug in this repository came from two components owning the same lifecycle rather than broken local logic, and isolated unit tests rarely catch those races. See [[Session Lifecycle]] for how the existing owners fit together.
 
-A timeout proves nothing. It has coexisted with a working operation more than once. Measure the
-effect (a frame reached the wire, a receipt matched) and not the wait.
+Also avoid using timeouts as proof that an operation failed. We have seen GATT, bond and projection timeouts fire even when the operation succeeded underneath. Assert on the actual effect (bytes reaching the wire, a matching receipt, a state transition) instead of relying on elapsed time.
 
-## Things that are not allowed
+## Rules and disallowed patterns
 
-| Not allowed | Why | Do this instead |
+| Avoid | Why | Use instead |
 |---|---|---|
-| Konsist | Its parser lags the Kotlin version in use and would be wrong silently, which is worse than a check that never fails | Let the compiler and the module graph enforce it, or a plain test |
-| Robolectric | It puts Android on the JVM classpath and removes the pressure that keeps the domain pure | Test platform code above the seam with pure tests, or on a real device |
-| Bare `runCatching` in `:sab:session` or the BLE adapters | It also catches `CancellationException`, so cancelling a coroutine silently stops working | `runCatchingCancellable` |
-| `TODO()` | It compiles and then throws at run time on a real bike | Finish it, or leave it out |
-| Constructor defaults that hide an injected dependency | The Hilt graph stops being the single place that says what the app uses | Pass the real object explicitly from the module. Test-only stand-ins such as `NoCuePlayer` and `NoInterruptions` exist for harnesses |
-| Timber outside `ui/` and the log installation | One logging path keeps the session journal complete | `com.opensab.logging.Log` |
-| Mutation outside the MVI reducer | State that changes from anywhere cannot be reasoned about | `data class` and `sealed interface`, new state from the reducer |
+| Konsist | Its parser lags behind the Kotlin version we use and can fail silently, which is worse than having no check | Module boundaries enforced by Gradle/Kotlin, or ordinary unit tests |
+| Robolectric | Pulling Android stubs onto the JVM classpath removes the structural pressure that keeps `:domain` and `:cluster` pure | Pure JVM tests above the adapter seam, plus real instrumented tests on a device when needed |
+| Bare `runCatching` in `:sab:session` or BLE adapters | `runCatching` swallows `CancellationException`, letting cancelled coroutines keep running | `runCatchingCancellable` |
+| `TODO()` | Compiles cleanly and crashes at runtime on a motorcycle | Finish the branch or leave the feature out |
+| Constructor defaults hiding an injected dependency | Lets the app silently fall back to a stub if a Hilt binding goes missing | Pass production dependencies explicitly from Hilt modules; reserve defaults like `NoCuePlayer` and `NoInterruptions` for test harnesses |
+| `Timber` outside `ui/` and log initialization | Bypassing `Log` drops entries from the on-device session journal | `com.opensab.logging.Log` |
+| Mutating state outside an MVI reducer | Shared mutable UI state makes transitions hard to trace and test | Immutable `data class` / `sealed interface` models updated through the reducer |
 
-Two of these deserve a sentence more.
+Inside a `suspend` function, bare `runCatching` catches `CancellationException` and wraps it in a failed `Result`, breaking structured concurrency. Always use `runCatchingCancellable` in session, pipeline and BLE adapter code so cancellation propagates immediately.
 
-**No Robolectric, no Konsist.** Platform code is small on purpose (see the adapters in
-[[Architecture]]). What it does is tested on a device, and what it decides is tested as plain
-Kotlin.
-
-**Bare `runCatching`.** Inside a `suspend` function, `runCatching` turns a cancellation into a
-failed `Result`. The coroutine then carries on after it was told to stop. `runCatchingCancellable`
-rethrows the cancellation. There are two places where it matters most: the session code and the
-BLE adapters.
+Android adapters under `app/source/` stay thin on purpose so business logic can be tested as plain Kotlin without Robolectric or Konsist, leaving device or emulator tests for framework edge cases.
 
 ## Dependency injection
 
-Dependencies are injected with Hilt, and the graph is in `app/src/main/java/com/opensab/app/di/`,
-one module per domain.
+OpenSAB uses Hilt with one DI module per domain under `app/src/main/java/com/opensab/app/di/`.
 
-A constructor that gives a dependency a default value hides it from the graph. In the engine, a few
-classes take a stand-in by default (`NoCuePlayer`, `NoInterruptions`) so a test harness that never
-speaks does not have to declare a voice. Production never relies on that: the module passes the real
-one explicitly, and the graph fails to build if the module stops providing it. Do not add a new
-default that a production path could fall back on by accident.
+A few engine classes accept test-friendly defaults such as `NoCuePlayer` or `NoInterruptions` so unit test harnesses do not have to wire audio or interruptions when testing unrelated pages. Production DI modules must always pass the real dependency explicitly so a missing binding fails the build instead of silently falling back to a no-op stub. Do not introduce new constructor defaults that production code could accidentally rely on.
 
 ## Logging
 
-Log through `com.opensab.logging.Log`. It has the shape of Timber, so calls read the same:
+Write operational logs through `com.opensab.logging.Log`, which mirrors Timber's formatting API:
 
 ```kotlin
 Log.i("Session command %s from %s (startId=%d)", kind, origin, startId)
 Log.w(error, "SAB_MODE request did not succeed")
 ```
 
-Timber itself is for the UI layer and for installing the log sink. Everything else goes through
-`Log`, which is what feeds the session journal that riders share ([[Troubleshooting]]).
+Use `Timber` directly only in `ui/` and in the logging setup classes (`OpenSabApplication`, `FileLoggingTree`, `TimberLogSink`). Everything else goes through `Log` so entries are captured in the session journal riders export from Settings ([[Troubleshooting]]).
 
-Logs and journals contain names, numbers and message text. Do not log more personal data than you
-need to explain a fault.
+Keep privacy in mind when adding log statements: session journals can already include contact names, phone numbers and message previews that reach the cluster, so avoid logging extra personal data unless it is strictly needed to diagnose a fault.
 
 ## Pull requests
 
-- **Commits.** Semantic and in English: `feat(cluster): ...`, `fix(session): ...`, `docs(wiki): ...`.
-  One atomic commit per green step. The message says why the change exists, not only what it does.
-- **Language.** Code, comments, KDoc, tests and commit messages are in English.
-- **Size.** Keep a pull request to one subject. It is squashed on merge, so the title should be a
-  semantic commit message too.
-- **KDoc.** Write it for what is not obvious: an owner, a trap, a reason. Do not narrate the code.
-  Do not point from code to documents that live somewhere else.
-- **Wire facts.** If a trace shows something different from what a protocol page says, fix the page
-  in the same change as the code.
-- **Personal data.** No addresses, names or message text in tests, logs or descriptions. Use
-  placeholders.
+- **Commits:** use Conventional Commits in English (`feat(cluster): ...`, `fix(session): ...`, `docs(wiki): ...`) with one atomic commit per green step. Explain why the change is needed alongside what changed.
+- **Language:** write code, comments, KDoc, tests and commit messages in English.
+- **Scope:** keep each pull request focused on a single topic. PRs are squashed on merge, so give the PR itself a semantic title.
+- **KDoc:** focus on ownership, invariants, traps and rationale; skip narrating obvious code. Avoid linking from source comments to external or private documents.
+- **Protocol updates:** if a real bike capture contradicts a protocol wiki page, update the wiki page in the same PR as the code change.
+- **No personal data:** never include real Bluetooth MAC addresses, contact names, phone numbers or message contents in tests, fixtures, logs or PR descriptions. Use synthetic placeholders.
 
-## Checklist
+## Pre-PR checklist
 
-1. A failing test came first, from byte vectors if it touches the wire.
-2. Every new shared resource has a named owner in its KDoc.
-3. No `TODO()`, no bare `runCatching` in session or BLE code, no new hidden constructor default.
-4. Logging goes through `Log`.
-5. `./gradlew unitTests` exits 0 and the test count did not drop; `./gradlew :app:assembleDebug`
-   exits 0.
-6. The commit message is semantic, in English, and says why.
+1. Failing test written first (from byte vectors for any wire-format change).
+2. Every new shared resource documents its single owner in KDoc.
+3. No `TODO()`, no bare `runCatching` in session or BLE code, and no hidden production constructor defaults.
+4. Operational logging goes through `com.opensab.logging.Log`.
+5. `./gradlew unitTests` passes with no drop in test count, and `./gradlew :app:assembleDebug` succeeds.
+6. Commit and PR messages follow Conventional Commits in English and explain the rationale.

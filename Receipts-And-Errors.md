@@ -1,8 +1,8 @@
 # Receipts And Errors
 
-The BTU answers every frame written to the DataCommunication ControlPoint with a receipt, notified
-on the same characteristic. The receipt is the only feedback the phone gets about a frame. When a
-frame is wrong, it also says which byte the BTU could not read.
+The BTU acknowledges every frame written to the DataCommunication ControlPoint with a receipt
+notification on the same characteristic. Receipts are the sole protocol-level feedback for frame
+writes and include the failing byte offset when a frame is rejected.
 
 The parser is `sab/protocol/src/main/kotlin/com/opensab/sab/protocol/projection/Receipt.kt`. The
 code that writes frames and waits for receipts is
@@ -50,27 +50,25 @@ A rejected screen frame, `requestId` 1, status `INVALID_PARAMETERS`, error posit
 01 01 0C 04
 ```
 
-An accepted receipt tells the phone that the BTU parsed the frame. It does not tell it that the
-cluster drew it: in `HU_MODE` the BTU accepts frames and the cluster ignores them. See
-[[SAB Mode]].
+An accepted receipt only confirms that the BTU parsed the frame; in `HU_MODE`, the BTU still returns
+success while the cluster discards the frame (see [[SAB Mode]]).
 
 ## errorPosition points at the guilty byte
 
-The fourth byte of a rejection is the offset, inside the frame the phone sent, of the byte the BTU
-could not parse. Offsets count from 0 at the command byte, so position 1 is the `requestId`.
+The fourth byte of a rejection is the 0-based byte offset in the transmitted frame where the BTU
+parser failed (offset 0 is the command byte, offset 1 is `requestId`).
 
-The position is where the parse failed, which is not always where the mistake is:
+`errorPosition` marks where parsing failed, which is not always where the encoding error occurred:
 
-- When a field holds a value that is wrong in itself, the position points straight at it. A live
-  screen that carries both a content icon and a second line of text is rejected at the content
-  icon byte.
-- When a field is missing or extra, every later field is read one byte off. The BTU keeps going
-  until some shifted byte holds a value that cannot be what it expects there, and reports that
-  offset. The real mistake is earlier.
+- For an invalid field value, `errorPosition` points directly at the offending byte (for example, a
+  live screen carrying both a content icon and a second text line is rejected at the content icon
+  byte).
+- For a missing or extra optional byte, every subsequent field shifts by one. The parser continues
+  until a shifted byte falls outside the valid range for the expected field and reports that later
+  offset; the actual bug lies earlier in the frame.
 
-If the shifted bytes happen to be acceptable, the BTU may accept the frame and draw it with values
-read from the wrong fields. A frame that is accepted but looks wrong on the cluster is the same kind
-of bug.
+If all shifted bytes happen to fall within valid ranges, the BTU accepts the frame and renders
+fields read from the wrong offsets.
 
 ## Debugging a rejected frame
 
@@ -115,27 +113,26 @@ type sits at 10 and the body background at 11. From offset 12:
 | 17 | Line 1 length | Right icon, visible |
 | 18 | First letter of the title | Right tint |
 
-A letter is not a colour id, so the BTU answered status `0x0C` with error position 18. The mistake
-was at offset 13, where the up tint was missing. Menu items whose text lines were empty ended the
-shift on `0x00` bytes and were accepted, drawn with icons taken from the wrong fields. The encoder
-refuses a visible icon without its tint (see [[Projection Frames]]).
+Because an ASCII letter is not a valid `ColorId`, the BTU rejected the frame with status `0x0C` and
+`errorPosition` 18, even though the missing byte was the up tint at offset 13. Menu items with empty
+text lines happened to land on `0x00` bytes and were accepted, rendering wrong icons. The encoder
+now refuses any visible icon without its tint (see [[Projection Frames]]).
 
 ## Flow control
 
-The BTU handles one frame at a time, so OpenSAB never has more than one frame in flight on the
-ControlPoint.
+The BTU processes one frame at a time, so OpenSAB keeps at most one frame in flight on the
+ControlPoint:
 
-- **One writer.** `ControlPointGateway` is the only code that writes to the ControlPoint. Screens,
-  popups, dismisses, indicator masks and the SAB mode request all go through it.
-- **A queue.** Frames wait in first-in, first-out order behind a lock. A frame is written only when
-  the one before it is finished.
-- **Wait for the receipt.** After writing a frame (as a write without response), the gateway waits
-  for the receipt whose command and `requestId` both match it. Then the next frame may go.
-- **A 2 second watchdog.** If no matching receipt arrives within 2 seconds, the frame fails with a
-  timeout and the queue moves on. A timeout is not counted as success: it says nothing about
-  whether the cluster drew the frame.
-- **Rejections are errors.** A receipt with a rejection status fails the frame with its status and
-  error position, after the warning above is logged.
+- All ControlPoint writes (screens, popups, dismisses, indicator masks, and `REQUEST_SAB_MODE`) go
+  through `ControlPointGateway`.
+- Callers queue FIFO behind a lock so each frame is written only after the previous one completes.
+- After issuing a write without response, the gateway waits for a receipt matching both command and
+  `requestId` before releasing the queue.
+- If no matching receipt arrives within 2 seconds, the write fails with a timeout and the queue
+  advances. A timeout is never treated as success, since it gives no confirmation that the cluster
+  processed the frame.
+- A rejection receipt logs the warning above and fails the write with its status and
+  `errorPosition`.
 
 The gateway subscribes to ControlPoint notifications once per session, and it waits for that
 subscription to be active before the first write, so no receipt is lost. The GATT layer below it

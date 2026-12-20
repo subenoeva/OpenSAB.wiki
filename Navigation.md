@@ -1,107 +1,70 @@
 # Navigation
 
-The cluster can show the next turn while Google Maps guides you, and you can start a route by voice
-from the handlebar. OpenSAB does no routing of its own. Google Maps plans and guides, and the app
-reads what Maps shows in its guidance notification.
+While Google Maps is guiding a route, OpenSAB shows the next turn on the instrument cluster and lets you start a new destination by voice from the handlebar. OpenSAB does not calculate routes itself; it reads turn-by-turn details from Google Maps' active navigation notification.
 
-**Only Google Maps is supported.** Waze, Calimoto and other navigation apps are not read.
+**Only Google Maps is supported.** Waze, Calimoto, OsmAnd, and other navigation apps are not read.
 
-The app needs **Notification access** to read the guidance (see [[Permissions]]). Voice search also
-needs **Microphone**.
+You need **Notification access** to display turns ([[Permissions]]), and **Microphone** for voice destination search.
 
 ## What you see
 
-While Maps is guiding, the app reads its notification: the distance to the next turn, the street or
-instruction and the arrow Maps drew. The arrow is recognised by comparing it with
-the arrow drawings of the installed Maps, so the maneuver does not depend on the language Maps
-speaks. Notifications from Maps that are not guidance, such as a saved parking spot or a trip alert,
-are ignored.
+During active guidance, OpenSAB reads the distance, street or instruction text, and turn arrow from the Google Maps notification. It matches the arrow bitmap against the installed Maps app's icon set, so turn icons work regardless of your Maps language. Non-guidance Maps notifications (such as saved parking reminders or trip alerts) are ignored.
 
-On the carousel, the Navigation entry shows the maneuver arrow and the distance (see
-[[Using The Cluster]]).
+On the root carousel, the Navigation entry shows the next turn arrow and distance ([[Using The Cluster]]).
 
-Select on the entry opens the **live page**, with the header "Nav":
+Pressing Select opens the **live navigation page** (header "Nav"):
 
-- The first line is the distance as Maps writes it, for example "90 m". With no distance it is the
-  instruction text.
-- The second line is the street. Maps writes the street inside its instruction. With Maps in
-  Spanish, the app takes the street from after words such as "hacia" and "por". In other languages
-  the second line is the whole instruction, for example "Turn left onto Main Street".
-- The arrow appears only when there is no second line. The frame carries one or the other, so with a
-  street on the second line the arrow shows on the carousel entry instead.
-- The left action is a cancel icon and the right action a retry icon.
+- **Line 1**: the distance as Maps formats it (for example, "90 m"), or the instruction text when no distance is present.
+- **Line 2**: the street name or instruction. When Maps is set to Spanish, OpenSAB extracts the street name after prepositions such as "hacia" and "por". In other languages, line 2 shows the full instruction (for example, "Turn left onto Main Street").
+- **Arrow**: shown on the live page only when line 2 is empty, because the cluster frame carries either a second text line or an arrow. When a street name fills line 2, the arrow still appears on the carousel entry.
+- **Actions**: left shows a cancel icon and right shows a retry icon.
 
-The arrows the app can draw cover going straight, slight, normal and sharp turns to each side, U-turns,
-forks, ramps, merging, roundabouts (by angle, for driving on either side) and arriving at the
-destination on the left or the right. An arrow the app cannot match is drawn as straight ahead.
+Supported maneuver arrows cover straight ahead, slight/normal/sharp left and right turns, U-turns, forks, ramps, merges, roundabouts (by exit angle for both right- and left-hand traffic), and arriving on the left or right. Any unrecognized arrow falls back to straight ahead.
 
-When guidance ends the page goes back to standby, and the Navigation entry opens the menu again.
+When guidance ends, the live page returns to standby and pressing Select on Navigation opens the menu again.
 
 ## What you control
 
-On the live page:
+On the live navigation page:
 
 | Press | Effect |
 |---|---|
-| Select | Repeat the direction by voice: the distance, the maneuver and the street |
-| Back | Back to the carousel. Maps keeps guiding |
-| Menu | Back to the carousel |
+| Select | Speak the next turn aloud (distance, maneuver, and street) |
+| Back | Return to the root carousel (Google Maps keeps guiding) |
+| Menu | Return to the root carousel |
 | Previous / Next, volume | Volume up and down |
-| Mute | Pause or mute, per **Mute action** |
+| Mute | Pause or mute (per **Mute action**) |
 
-The spoken maneuver uses these words: "continue straight", "bear left", "turn left", "turn sharp
-left", "bear right", "turn right", "turn sharp right", "make a U-turn", "at the roundabout" and "you
-have arrived". Forks and ramps are spoken as "bear left" or "bear right". Merging and unrecognised
-maneuvers have no word: only the distance and the street are spoken.
+Spoken maneuvers use short phrases: "continue straight", "bear left", "turn left", "turn sharp left", "bear right", "turn right", "turn sharp right", "make a U-turn", "at the roundabout", and "you have arrived". Forks and ramps are spoken as "bear left" or "bear right". Merges and unrecognized arrows omit the maneuver word and read only the distance and street.
 
 ## Starting a route by voice
 
-With no guidance running, Select on the Navigation entry opens the **navigation menu**, which has one
-row: **Voice Search**.
+When no route is active, pressing Select on Navigation opens the **navigation menu** with one entry: **Voice Search**.
 
-1. Select on **Voice Search**. A tone plays when the microphone opens and the cluster shows
-   "Listening...". Say the destination.
-2. The cluster shows what it heard, split over two lines, with a retry on the left and an accept on
-   the right. With the voice on, it reads the destination back. **Advanced** adds "Destination:
-   ... For accurate destinations include street and city. Press Select to navigate or Back to retry."
-3. Select starts the route. The cluster shows "Starting route...". Back listens again.
-4. When Maps starts guiding, the cluster switches to the live page by itself.
+1. Select **Voice Search**. A tone plays when the microphone opens and the cluster shows "Listening...". Say your destination.
+2. The cluster shows the recognized text across two lines, with retry on the left and accept on the right. With voice enabled, OpenSAB reads it back. (**Advanced** adds "Destination: ... For accurate destinations include street and city. Press Select to navigate or Back to retry.")
+3. Press Select to launch the route ("Starting route..."), or Back to dictate again.
+4. Once Google Maps begins guiding, the cluster automatically switches to the live navigation page.
 
-The app does not look the destination up. It hands what you said to Google Maps, which decides what
-place you meant. Say the street and the city for anything that is not a well-known place.
+OpenSAB passes your spoken text straight to Google Maps without doing its own address lookup. Include both the street and city for places that are not widely known landmarks. Routes always start in driving mode.
 
-The route is started as a driving route.
-
-If nothing was heard the cluster shows "Nothing understood". Microphone problems show the same
-messages as on [[Calls]]. Select tries again and Back leaves. If Google Maps is not installed the
-cluster shows "No navigation app" and says "No map app available".
+If nothing was recognized, the cluster shows "Nothing understood". Microphone errors use the same messages listed on [[Calls]]. Press Select to try again, or Back to exit. If Google Maps is not installed, the cluster shows "No navigation app" and speaks "No map app available".
 
 ### If guidance does not start
 
-The app waits for Maps to start guiding. After 15 seconds without it, the cluster shows one of two
-messages and keeps waiting:
+If Google Maps does not begin guiding within 15 seconds, the cluster displays one of two prompts while continuing to wait:
 
-- **"Select on phone"**, and with the voice on "Could not resolve destination": Maps needs you to
-  choose among several places or did not understand the destination. Select or Back leaves.
-- **"Unlock your phone"**, and with the voice on "Unlock your phone to start the route": the phone
-  was locked when the route was sent.
+- **"Select on phone"** (spoken: "Could not resolve destination"): Maps found multiple matches or could not locate the address and needs you to pick on screen. Press Select or Back to leave.
+- **"Unlock your phone"** (spoken: "Unlock your phone to start the route"): the phone was locked when the route was sent.
 
-The locked phone is a real case. When Maps is not already running, a phone that is locked drops the
-route. Unlocking does not bring it back on its own. To cover this, the app sends the route again
-each time you unlock the phone, at most twice. Once Maps is guiding, the cluster switches to the live
-page. If you press Back first, unlocking sends nothing. This has been checked on a phone; it has not
-been checked on a bike yet.
+When Google Maps is not already running in memory, Android drops navigation intents sent while the phone is locked, and unlocking alone does not resume them. To handle this, OpenSAB automatically re-sends the route when you unlock the phone (up to two times). Once Maps starts guiding, the cluster switches to the live page; if you press Back first, unlocking cancels the retry. This retry flow has been verified on a phone and is awaiting full on-bike testing.
 
 ## Known limits
 
-- Only Google Maps is read. Guidance from any other app is not shown.
-- Guidance must be running in Maps. The cluster shows what Maps puts in its notification, not a map or
-  the route line.
-- Maps needs to be running for a route to start. From a locked phone, a Maps that is not already
-  running loses the route until you unlock. Keep Maps open, or unlock once.
-- Voice search does not check the destination. A vague name can be resolved to the wrong place, or
-  to none.
-- Routes always start in driving mode.
-- The street line depends on the language of Maps. Outside Spanish it holds the whole instruction, so
-  it is cut short on the cluster (each line is about 30 characters).
-- Distances are shown as Maps writes them. The unit is Maps' own.
+- Only Google Maps is supported.
+- Active turn-by-turn guidance must be running in Maps; the cluster displays notification instructions rather than a graphical map.
+- If the phone is locked and Google Maps is closed, starting a route by voice requires unlocking once (or leaving Maps open before riding).
+- Because OpenSAB does not validate destinations itself, vague voice queries can resolve to the wrong place or ask you to choose on the phone.
+- Routes always launch in driving mode.
+- Outside Spanish, line 2 holds the full Maps instruction and may be truncated to fit the cluster's ~30-character line limit.
+- Distance units match whatever Google Maps displays.

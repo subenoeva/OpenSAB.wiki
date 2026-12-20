@@ -1,102 +1,74 @@
 # Voice And Sounds
 
-Besides the cluster screen, the app talks and beeps. The **voice** says where you are, reads messages
-and forecasts and reports results. **Sound cues** are short tones that mark moving, entering a page,
-success and failure. The microphone lets you dictate a name, a message or a destination. The voice
-and the cues are separate settings.
+Alongside the cluster display, OpenSAB uses spoken voice prompts, short sound cues, and Android's microphone so you can operate it with your eyes on the road. Voice prompts and sound cues are controlled independently in [[Settings]].
 
-## The voice
+## Voice guidance
 
-The voice is the phone's own text-to-speech. It speaks in the phone's language, and a message is
-read in the language of its alphabet when the phone has a voice for it (see [[Messages]]). If the
-phone has no text-to-speech engine, or has not downloaded the language, the app stays silent and the
-cluster works as before.
+OpenSAB uses your phone's built-in text-to-speech (TTS) engine. It speaks in your phone's system language, switching voices for non-Latin scripts on incoming messages when the phone has a matching voice installed (see [[Messages]]). If no TTS engine or language pack is installed, the app stays silent and the cluster continues working normally.
 
-**Voice verbosity** in [[Settings]] has three levels:
+Under **Audio, music & voice** in [[Settings]], **Voice verbosity** has three levels:
 
 | Level | What is spoken |
 |---|---|
-| None | Nothing. Sound cues still follow their own switch |
-| Standard | Where you are and what happened: the carousel entry, the menu row, a caller, a message, a forecast, results and failures |
-| Advanced | The same, plus which press does what after each phrase. For example "Press Select to answer. Press Back to decline." |
+| None | Completely silent (sound cues still follow their own switch) |
+| Standard | Where you are and what happened: carousel entries, menu rows, caller names, messages, weather forecasts, confirmations, and errors |
+| Advanced | Everything in Standard, plus button hints after each phrase (for example, "Press Select to answer. Press Back to decline.") |
 
-What it says on each page is on the page for that feature: [[Using The Cluster]] for the carousel
-and menus, [[Calls]], [[Messages]], [[Navigation]], [[Weather]] and [[Music]].
+Each feature page documents its exact spoken phrases: [[Using The Cluster]], [[Calls]], [[Messages]], [[Navigation]], [[Weather]], and [[Music]].
 
-How it behaves:
+Voice playback follows a few practical rules:
 
-- **One voice at a time.** A new phrase cuts the one before it, so you can scroll quickly.
-- **Back and Menu stop it.** Leaving a page cancels what that page was saying.
-- **It lowers the music while it talks**, and gives the audio back a moment after it finishes. The
-  app plays it as navigation guidance audio. It does not change your volume.
-- **It stays quiet during a phone call**, so it does not talk into the conversation. A call that is
-  only ringing does not count.
-- **Ignore modes are silent.** With **Incoming Calls** or **Incoming Messages** set to **Ignore**,
-  nothing is spoken for them.
+- **Interruptible**: a new announcement immediately cuts off the previous one so you can scroll fast through menus without waiting.
+- **Cancel on exit**: pressing Back or Menu stops whatever the current page was reading.
+- **Ducks music**: speech plays on the navigation guidance audio stream, temporarily lowering your music without changing your volume setting.
+- **Silent on calls**: voice prompts stay muted during an active phone call so they never talk over the other person (a ringing call is still announced).
+- **Respects Ignore modes**: when **Incoming Calls** or **Incoming Messages** is set to **Ignore**, nothing is spoken for them.
 
 ## Sound cues
 
-Turn cues on or off with **Sound cues** in [[Settings]]. They are on by default. Nine tones, all
-under 200 milliseconds so they do not lag behind your press. They are plain tones, easy to tell apart
-with a helmet on:
+Toggle **Sound cues** under **Audio, music & voice** in [[Settings]] (enabled by default). The app uses nine distinct tones, all under 200 ms so they stay crisp behind your button presses and remain easy to tell apart inside a helmet:
 
-| Cue | Tone | When it plays |
+| Cue | Sound | When it plays |
 |---|---|---|
-| Move | One short, high | The cursor moved in the carousel or a list |
-| Edge | One short, low | The cursor is at the end of a list, or the volume is at its limit |
-| Enter | Two notes rising | A page opened |
-| Leave | Two notes falling | You went back a page |
-| Success | Three notes rising | A call was placed, a reply was sent or a route started |
-| Failure | Two notes falling, lower | Nothing was understood, or an action failed |
-| Listen | One longer note | The microphone just opened: speak now |
-| Link up | Two notes rising, lower than Enter | The phone linked to the bike |
-| Link down | Two notes falling | The bike is gone |
+| Move | One short high tone | Moving the cursor in the carousel or a list |
+| Edge | One short low tone | Reaching the top/bottom of a list or a volume limit |
+| Enter | Two rising notes | Opening a page |
+| Leave | Two falling notes | Going back a page |
+| Success | Three rising notes | Placing a call, sending a message, or starting a route |
+| Failure | Two low falling notes | Recognition failed or an action could not complete |
+| Listen | One longer note | Microphone opened and ready for speech |
+| Link up | Two lower rising notes | Phone connected to the motorcycle |
+| Link down | Two falling notes | Connection to the motorcycle dropped |
 
-Cues do not ask for audio focus. They sound on top of the music without lowering it, and they do not
-follow the music volume: by default they play on the phone's notification channel, so lowering the
-music with the handlebar does not silence them. Silent mode and Do Not Disturb do silence that
-channel. When a headset or intercom is connected, cues play on the media channel instead, so they
-follow the music volume. The route is checked at every cue.
+Sound cues never request audio focus, so they play cleanly over your music without ducking it. By default they use the notification audio channel, keeping them audible even if you lower music volume from the handlebar (though Silent mode and Do Not Disturb will mute that channel). When a Bluetooth headset or helmet intercom is connected, cues switch to the media channel so they match your helmet volume. OpenSAB checks the active audio route before every cue.
 
-The link-up tone waits up to 10 seconds for a headset to appear, because an intercom often joins
-after the link is up. After that it plays wherever the phone routes it. The link tones are skipped
-when the channel they would use is muted or at zero. The app never changes your volume to make a
-tone audible.
+When the bike connects, the Link up tone waits up to 10 seconds for a helmet intercom to finish connecting before playing. Link tones are skipped if the target channel is muted or at zero; OpenSAB never changes your volume to force a tone through.
 
 ## The microphone
 
-Three features listen: calling by name ([[Calls]]), dictating a message ([[Messages]]) and voice
-search ([[Navigation]]). Each one plays the Listen tone, then opens the microphone once. Saying
-nothing is not an error: the cluster shows "I didn't catch that" and you can try again.
+Three features use speech input: voice dialling ([[Calls]]), message dictation ([[Messages]]), and destination search ([[Navigation]]). Each plays the Listen tone and opens the microphone for a single utterance. Saying nothing is not treated as a crash; the cluster shows "I didn't catch that" and lets you retry.
 
-While listening, the app asks other audio to pause and asks Android for the Bluetooth voice route, so
-a connected intercom's microphone can be used. Afterwards it hands the audio back. How well the helmet
-microphone works depends on the intercom.
+While listening, OpenSAB pauses other audio and requests the Bluetooth voice route so your helmet intercom's microphone can be used, restoring normal audio once finished. Actual mic clarity depends on your intercom hardware.
 
-Recognition is Android's own speech service. On many phones it needs a network connection. When it
-cannot listen, the cluster names the reason instead of staying blank:
+Speech recognition runs through Android's system speech service, which requires internet access on many phones. When listening fails, the cluster displays the reason:
 
 | Cluster line | Meaning |
 |---|---|
-| No voice input | The phone has no speech recogniser |
-| No network | The recogniser needs a connection |
-| Microphone error, Microphone busy | Another app has the microphone, or it failed |
-| Voice service down, Voice input error | The recogniser failed |
-| Language unsupported | The recogniser does not know the language |
-| Open OpenSAB for mic | Android has silenced the microphone for a session that started while the app was out of sight. Open the app on the phone once. With the voice on it says "The microphone is off. Open OpenSAB on the phone to turn it on." |
-| Could not listen | Anything else |
+| No voice input | The phone has no speech recognizer installed |
+| No network | The speech recognizer needs an internet connection |
+| Microphone error, Microphone busy | The microphone failed or is held by another app |
+| Voice service down, Voice input error | Android's speech service returned an error |
+| Language unsupported | The recognizer does not support the active language |
+| Open OpenSAB for mic | Android blocked microphone access for a session that started in the background. Open OpenSAB once on the phone. (Spoken: "The microphone is off. Open OpenSAB on the phone to turn it on.") |
+| Could not listen | Any other speech recognition failure |
 
-Microphone permission is in [[Permissions]].
+Microphone access is managed in [[Permissions]].
 
 ## Known limits
 
-- The link-up tone can be missed if the intercom joins after the wait. The wait and the rule to skip
-  it on a muted channel are in place but have not yet been confirmed on a bike.
-- A microphone blocked for a session started in the background ("Open OpenSAB for mic") has a fix in
-  place. It has not been confirmed on a bike yet.
-- Cues follow the notification volume by default and the music volume with a headset connected. They
-  can be quiet or silent if either is low. The app does not raise the volume.
-- With no speech engine or language data on the phone, nothing is spoken.
-- Messages are read in a voice matched by alphabet only. Spanish and French text uses your own voice
-  language.
-- Helmet microphones depend on the intercom. Only a CB650R and a Pixel 7 have been tried.
+- If your helmet intercom takes longer than 10 seconds to connect after the bike powers on, the Link up tone may play on the phone speaker or be missed. Both the wait and the mute-skip check still need broader on-bike testing.
+- Background-started sessions can hit Android's microphone restriction ("Open OpenSAB for mic"). A workaround is included, though it is still awaiting road verification.
+- Because cues follow notification volume on speaker and media volume on a headset, they will be quiet or silent if that stream is turned down.
+- If no TTS engine or voice data is installed, no speech plays.
+- Message language switching only detects non-Latin scripts; Latin-alphabet messages (such as French or Spanish) are read with your phone's default TTS voice.
+- Intercom microphone behavior varies by brand; testing so far has used a Honda CB650R and a Pixel 7.

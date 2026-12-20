@@ -1,7 +1,7 @@
 # Enum Catalog
 
-Every id the protocol puts in a byte, in one place. The code is the source of truth: each table
-below is copied from a Kotlin enum, and if a table and the code ever disagree, the code is right.
+Reference tables for every single-byte protocol enum, copied from the Kotlin definitions below. If
+a table and a source file ever disagree, the source file is authoritative.
 
 | Enum | Source |
 |---|---|
@@ -180,12 +180,12 @@ The handlebar switchgear variant. See [[Vehicle Identity]].
 
 ## IconId
 
-Icon ids are one byte, and they are scoped to the field that carries them, not to one flat list.
-`MENU_ARROW_LEFT`, `LIVE_ARROW_LEFT`, `POPUP_ARROW_LEFT`, `LIVE_CANCEL_ONE_BUTTON`, `POPUP_CANCEL`
-and `CALL` are all `0x01`; the cluster tells them apart by which field holds the byte. Do not
-renumber a group to remove a collision. Looking a name up from a bare id is ambiguous; it is only
-safe where the field is known. The groups below follow the order in the file, and `0x00`
-(`IC_NONE`) means no icon.
+Icon ids are single bytes scoped to the field that carries them rather than a flat global namespace.
+`MENU_ARROW_LEFT`, `LIVE_ARROW_LEFT`, `POPUP_ARROW_LEFT`, `LIVE_CANCEL_ONE_BUTTON`, `POPUP_CANCEL`,
+and `CALL` all share `0x01`; the cluster disambiguates them by frame and field position. Never
+renumber a group to resolve a collision, and only resolve an id back to a name when the enclosing
+field is known. The tables below follow the declaration order in `IconId.kt`, with `0x00`
+(`IC_NONE`) representing no icon.
 
 ### No icon
 

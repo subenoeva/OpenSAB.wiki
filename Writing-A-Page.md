@@ -1,10 +1,8 @@
 # Writing A Page
 
-A page is the unit of screen on the cluster. This page explains the contract, shows the smallest
-useful page and lists what to check before you send one. Read [[Invariants]] first if you have not:
-the mirror rule below comes from there.
+A `PageProvider` represents one screen on the motorcycle cluster. This guide covers the interface contract, walks through a minimal implementation, and explains how to wire and test a new page. If you have not read [[Invariants]] yet, skim it first for the background on the mirror requirement.
 
-## The contract
+## The PageProvider contract
 
 `PageProvider` lives in `cluster/src/main/kotlin/com/opensab/cluster/PageProvider.kt`:
 
@@ -19,61 +17,47 @@ interface PageProvider {
 }
 ```
 
-| Member | What it is for |
+| Member | Purpose |
 |---|---|
-| `name` | Stable identifier for logs and stack diagnostics. It is also the page name shown on the mirror. |
-| `onResumeBehavior` | `RETAIN` keeps the page's internal state (for example a list cursor) when it comes back after another page or a modal covered it. `DISCARD` rebuilds it from scratch. |
-| `render(requestId)` | Builds the `ProjectionFrame` to write. The engine passes the `requestId`, so a page never counts its own. |
-| `onInput(functionId)` | Turns a handlebar press into a `NavigationAction`. |
-| `mirror()` | The phone-side twin of `render`, for the dashboard. |
-| `invalidations` | A flow of ticks. Each tick asks the engine to render the page again. |
+| `name` | Stable identifier used in logs, stack diagnostics and the phone mirror. |
+| `onResumeBehavior` | `RETAIN` preserves internal state (such as list selection) when the page resumes after another page or modal closes. `DISCARD` rebuilds it fresh. |
+| `render(requestId)` | Produces the `ProjectionFrame` to send. The engine supplies `requestId`, so pages never track request counters themselves. |
+| `onInput(functionId)` | Maps a handlebar `FunctionId` press to a `NavigationAction`. |
+| `mirror()` | Produces the dashboard's phone-side representation of the same screen. |
+| `invalidations` | Emits a `Unit` tick whenever backing state changes and the engine should re-render the page. |
 
 ### NavigationAction
 
-`onInput` answers with what the engine should do to the page stack
-(`cluster/src/main/kotlin/com/opensab/cluster/NavigationAction.kt`):
+`onInput` returns a `NavigationAction` (`cluster/src/main/kotlin/com/opensab/cluster/NavigationAction.kt`) telling the engine how to update the stack:
 
 | Action | Effect |
 |---|---|
-| `Next(page)` | Push a subpage. |
-| `Pop` | Remove this page and restore the one underneath. |
-| `Replace(page)` | Swap the page on top without touching the history. |
-| `Interrupt(page)` | Inject a page in the priority stack, as an incoming call does. |
-| `Reset` | Clear every stack and return to the root page. |
-| `Invalidate` | Leave the stack alone and project the active page again. |
-| `None` | The press was consumed with no visible effect. |
+| `Next(page)` | Push a subpage onto the active stack. |
+| `Pop` | Remove the current page and restore the one beneath it. |
+| `Replace(page)` | Swap the top page without modifying the rest of the stack. |
+| `Interrupt(page)` | Push a page onto the priority stack (used for incoming calls and safety alerts). |
+| `Reset` | Clear all stacks and return to the root menu. |
+| `Invalidate` | Keep the stack unchanged and re-project the active page. |
+| `None` | Consume the input with no navigation or redraw change. |
 
 ### Invalidations
 
-Build `invalidations` from the state the page reads. `redrawOn(vararg sources: StateFlow<*>)` in
-`cluster/src/main/kotlin/com/opensab/cluster/PageInvalidations.kt` merges them into one tick flow. It
-drops each source's current value on purpose: the engine already rendered with it when it mounted the
-page, so replaying it would draw twice. A page with nothing to watch uses `emptyFlow()`.
+Drive `invalidations` from the `StateFlow`s the page reads using `redrawOn(vararg sources: StateFlow<*>)` in `cluster/src/main/kotlin/com/opensab/cluster/PageInvalidations.kt`. `redrawOn` merges the flows and drops each source's initial replayed value (`drop(1)`), because the engine already called `render()` with that value when mounting the page. Notice the parameter type is `StateFlow<*>` rather than `Flow<*>` specifically so `drop(1)` cannot accidentally swallow a real event on a hot non-state flow. Static pages return `emptyFlow()`.
 
-## Why mirror has no default
+## Why mirror() has no default
 
-The dashboard on the phone shows what the cluster shows, and its buttons send the same presses the
-handlebar does. `mirror()` returns that picture: a title, the lines of text, the accent colour and
-the list of actions.
+The dashboard on the phone mirrors whatever the bike is currently displaying and exposes matching buttons that dispatch the same `FunctionId` values as the handlebar switches. `mirror()` returns that `MirrorPage` snapshot (title, text lines, accent colour and actions).
 
-It has no default implementation for two reasons.
+We intentionally left `mirror()` abstract without a default stub for two reasons:
 
-- A default (an empty page, say) would let a new page compile without a mirror. That page would be a
-  function the rider has on the handlebar and not on the phone.
-- The frame and its twin have to come from the same instance at the same instant, or they drift
-  apart. Making the page write both, in its own file, is the simplest way to guarantee it. Build
-  the mirror from `render(MIRROR_REQUEST_ID)` so the text cannot differ from the frame.
+- If a default existed, a new page could compile without exposing its controls to the dashboard, leaving phone users unable to operate a screen that works from the handlebars.
+- Keeping `render()` and `mirror()` on the same `PageProvider` guarantees both read the exact same state at the same moment. Calling `render(MIRROR_REQUEST_ID)` inside `mirror()` ensures the mirrored text cannot drift away from the wire frame.
 
-`mirrorPageOf(name, frame, actions)` builds the `MirrorPage` from a frame. Each `MirrorAction` says
-what the action means (`MirrorActionToken`), which handlebar function it sends and where it sits on
-the card (`MirrorSlot`). A slot is unique inside a page. If the page routes several functions to
-the same effect, the extra ones go in `aliases`.
+Use `mirrorPageOf(name, frame, actions)` to construct a `MirrorPage` from a rendered frame. Each `MirrorAction` pairs a semantic label (`MirrorActionToken`), the `FunctionId` it dispatches, and its card position (`MirrorSlot`). Slots must be unique within a page; if multiple handlebar functions trigger the same behaviour, list the extras in `aliases`.
 
 ## A minimal page
 
-This page shows a warning header and lets the rider go back or return to the root menu. It is the
-music error page reduced to the essentials: no speech, no timer, no volume. It compiles against the
-interface above.
+The example below displays a warning header and handles `BACK` and `MENU`. It is a stripped-down version of the music error screen (without speech, volume keys or an auto-dismiss timer) and compiles directly against `PageProvider`:
 
 ```kotlin
 package com.opensab.cluster
@@ -118,52 +102,35 @@ class NoticePage(private val header: String) : PageProvider {
 }
 ```
 
-The real page, `cluster/src/main/kotlin/com/opensab/cluster/music/MusicErrorPageProvider.kt`, adds
-volume presses and a timer that pops it after a few seconds.
+For the full production version with volume controls, TTS announcements and an auto-pop timer, look at `cluster/src/main/kotlin/com/opensab/cluster/music/MusicErrorPageProvider.kt`.
 
-Points to notice:
+A few details worth following in every page:
 
-- `render` takes the frame from `LiveScreenPresets`, which holds one function per screen layout.
-  A new layout goes there so the frame is built in one place. The frame types themselves, and the
-  rule about optional fields, are on [[Projection Frames]].
-- Every function `onInput` reacts to is also a `MirrorAction`, either as its own action or as an
-  alias. `BACK` and `MENU` are the two every page maps.
-- The page holds no coroutine scope. It has no way to leak one.
+- Build frames through `LiveScreenPresets` (or the corresponding menu/popup preset builder) so wire layouts stay centralized. See [[Projection Frames]] for frame formats and optional-field encoding.
+- Map every `FunctionId` handled in `onInput` to a `MirrorAction` (either directly or via `aliases`). Almost every page handles `BACK` and `MENU`.
+- Do not hold a `CoroutineScope` inside a page. Lifetime is managed by the engine so background work cannot outlive a popped screen.
 
-### Pages that speak or work
+### Pages that speak or run background work
 
-Two optional interfaces in the same package add behaviour without giving the page a scope:
+Two optional interfaces in `com.opensab.cluster` let a page trigger TTS or run mounted work while keeping lifecycle ownership in `BaseStateManager`:
 
-- `SpeakingPage` exposes what should be spoken while the page is mounted.
-- `WorkingPage` has a `work()` that the engine runs while the page is mounted and cancels the moment
-  it is not. It returns the navigation the page wants when the work ends. Do not wrap `work()` in a
-  bare `runCatching`: cancelling is a normal end and the exception has to reach the job. See
-  [[Contributing]].
+- `SpeakingPage` exposes `val speech: Flow<List<SpeechRequest>>`. The engine speaks emissions while the page is mounted and cuts off speech cleanly when the page is left.
+- `WorkingPage` (internal to `:cluster`) defines `suspend fun work(): NavigationAction`. The engine launches `work()` once when the page mounts (not on redraws), cancels it as soon as the page unmounts, and applies the returned `NavigationAction` when `work()` finishes. Never wrap `work()` in a bare `runCatching`, because `CancellationException` must propagate when the engine unmounts the page (see [[Contributing]]).
 
-Declare one only if the page does something. A page with nothing to do does not implement
-`WorkingPage`.
+Only implement `SpeakingPage` or `WorkingPage` when a page actually speaks or runs work.
 
-## Getting the page onto the cluster
+## Wiring a page into the cluster
 
-Pages are created by `PageProviderFactory`
-(`cluster/src/main/kotlin/com/opensab/cluster/PageProviderFactory.kt`). Its implementation decides
-which instances live for the whole session and which are created on demand. Add the creation
-function there, and reach the page from an existing one with `Next` or `Replace`. The root menu
-is `cluster/src/main/kotlin/com/opensab/cluster/rootmenu/RootMenuPageProvider.kt`.
+Pages are instantiated through `PageProviderFactory` (`cluster/src/main/kotlin/com/opensab/cluster/PageProviderFactory.kt`), which decides which pages live for the whole session and which are created on demand. Add a factory method there, then navigate to the new page with `NavigationAction.Next` or `NavigationAction.Replace` from an existing page (the top-level entry point is `cluster/src/main/kotlin/com/opensab/cluster/rootmenu/RootMenuPageProvider.kt`).
 
-Wording comes through `ClusterTextResolver` and `ClusterToken` in `cluster/text`, so the engine does
-not know the phone's language. Cluster text has a byte budget, and a unit test checks it for every
-translation.
+User-visible cluster text comes from `ClusterTextResolver` and `ClusterToken` in `cluster/text`, keeping Android string resources out of `:cluster`. Cluster text fields have strict byte budgets enforced across all translations by unit tests.
 
-## What to test
+## Testing a new page
 
-Test the page with plain JUnit. No Android is involved.
+Page tests run as plain JVM JUnit tests in `:cluster`:
 
-1. Call `render` with a request id and assert the frame fields you care about.
-2. Call `onInput` for each function the page handles and assert the `NavigationAction`.
-3. Add the page to `cluster/src/test/kotlin/com/opensab/cluster/PageProviderMirrorContractTest.kt`. It
-   checks that every enabled mirror action does something, that no reachable function is missing
-   from the mirror, that slots do not collide and that the mirror text equals the frame text.
+1. Call `render(requestId)` and assert the fields of the returned `ProjectionFrame`.
+2. Call `onInput(functionId)` for every supported key and verify the returned `NavigationAction` and any side effects on fake domain managers.
+3. Register the page in `cluster/src/test/kotlin/com/opensab/cluster/PageProviderMirrorContractTest.kt`. That contract suite verifies that every enabled mirror action has a real effect, no handled `FunctionId` is missing from the mirror, no two actions share a slot, and mirror text matches the rendered frame.
 
-If the page goes into the app, an end-to-end test in `:app` reads the bytes that reach the wire
-([[Building And Testing]]).
+When wiring a new flow end to end into `:app`, add or extend a JVM end-to-end test in `app/src/test/java/com/opensab/app/e2e/` to inspect the bytes that actually reach the wire ([[Building And Testing]]).

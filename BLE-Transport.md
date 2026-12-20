@@ -1,8 +1,8 @@
 # BLE Transport
 
-The transport layer moves bytes and delivers notifications. It knows nothing about frames or
-handshakes. This page covers the GATT layout of the BTU, how OpenSAB connects to it and the rules
-every higher layer relies on.
+The transport layer handles BLE connection setup, GATT reads and writes, and notification delivery
+without interpreting frame payloads. This page covers the BTU's GATT table, connection sequence, and
+transport constraints.
 
 All UUIDs on this page are copied from
 `sab/protocol/src/main/kotlin/com/opensab/sab/protocol/ble/SabGattUuids.kt`.
@@ -38,8 +38,7 @@ characteristic.
 | DFU ControlPoint | `13561ecc-f5ed-4109-95c9-2040122b5810` | DFU | write | Firmware update opcodes. See [[Firmware Update]] |
 | DFU Packet | `ec2f22ba-a682-42af-b439-68fa72177719` | DFU | write without response | Firmware image bytes |
 
-In the code, `CHAR_DATA_COMM_COMMAND` is an alias of the DataComm ControlPoint UUID. It is the same
-characteristic.
+In code, `CHAR_DATA_COMM_COMMAND` aliases the DataComm ControlPoint UUID.
 
 ### Write types
 
@@ -51,31 +50,30 @@ characteristic.
 | DFU ControlPoint | with response | The GATT write response |
 | DFU Packet | without response | Nothing per packet |
 
-For DataComm and assignment, the proof that a write worked is the notification that answers it. The
-GATT layer has no say.
+Because DataComm and Assignment writes use write-without-response, the GATT layer gives no delivery
+confirmation; the matching notification is the only acknowledgement.
 
 ### Scanning
 
-The scanner (`app/src/main/java/com/opensab/app/ble/AndroidBleScanner.kt`) uses one scan filter per
-SAB service UUID, all five of them. Android treats several filters as OR. It scans in low latency
-mode.
+The scanner (`app/src/main/java/com/opensab/app/ble/AndroidBleScanner.kt`) installs one low-latency
+scan filter per SAB service UUID (all five). Android ORs multiple filters together.
 
-A capture from a real BTU shows the advertisement carries only the Vehicle Information service
-UUID. Because the filter list includes that UUID, a filtered scan finds the bike.
+Observed BTU advertisements include only the Vehicle Information service UUID, which matches the
+filter list.
 
 ## MTU
 
-OpenSAB asks for an ATT MTU of **247** (`TARGET_MTU`). The useful payload per write is the MTU minus
-3, so 244 bytes.
+OpenSAB requests an ATT MTU of **247** (`TARGET_MTU`), giving a 244-byte usable payload per write
+(MTU minus 3).
 
-- The transport asks for 247 right after the GATT connection, before service discovery.
-- The session pipeline checks again before the handshake. If the negotiated value is still below
-  247, it asks once more.
-- If negotiation fails, the transport keeps going with the default ATT MTU of 23. A short MTU is not
-  fatal. A dropped link is.
+- The transport requests 247 immediately after connecting GATT, before service discovery.
+- The session pipeline checks again before the handshake and repeats the request once if the
+  negotiated MTU is still below 247.
+- If negotiation fails, the transport falls back to the default ATT MTU of 23 rather than dropping
+  the link.
 
-The first security write is 129 bytes (one command byte plus a 128-byte RSA modulus). It does not
-fit in the default MTU, so the handshake needs the larger one.
+The first security write is 129 bytes (command byte plus 128-byte RSA modulus), so a full key
+exchange requires the larger MTU.
 
 ## One operation in flight
 
@@ -93,8 +91,8 @@ On top of the GATT queue, frames to the DataComm ControlPoint go one at a time. 
 leaves only after the receipt of the previous one arrives, or after its 2-second wait ends. This
 keeps each `requestId` unambiguous. See [[Receipts And Errors]].
 
-A timeout is only evidence that no answer arrived in time. It does not prove the operation failed.
-The operation may still have worked on the other side.
+A watchdog timeout only means no callback arrived within the window; the BTU may still have
+processed the operation.
 
 ## Notifications and CCCD
 
@@ -117,9 +115,9 @@ notification channel (DataComm ControlPoint and FunctionNotificationSource) befo
 anything to the Data Communication service. A receipt or a mode change that arrives before its
 listener is armed would be lost.
 
-When a listener stops while the link is still up, the transport writes `00 00` to switch
-notifications off. That write cannot be cancelled halfway. A half-finished CCCD write would leave
-the stack busy and make it reject the next write.
+When a listener stops while the link is still up, the transport writes `00 00` to disable
+notifications. This write runs non-cancellably so a half-finished descriptor write cannot leave
+Android's GATT stack busy and cause subsequent writes to fail.
 
 Incoming notifications go through one shared buffer per link
 (`sab/session/src/main/kotlin/com/opensab/sab/session/ble/NotificationRouter.kt`), filtered by
@@ -138,18 +136,18 @@ opens the GATT connection
    that carries the stack's unbond reason.
 4. Only then connect GATT.
 
-The listener starts before the bond request because the stack can report "bonded" before the
-request call has returned. A broadcast that nobody was listening for is gone.
+The listener registers before issuing the bond request because the stack can emit the bonded
+broadcast before the request call returns, and missed broadcasts are not replayed.
 
-What a capture of the pairing shows:
+Observed pairing behaviour:
 
-- It is LE legacy "Just Works" pairing. There is no PIN, no passkey and no confirmation dialog. The
-  BTU answers the pairing request with bonding only, without MITM protection or Secure Connections.
-- The bonded broadcast arrives a few seconds after the native bond completes, because the stack
-  waits for service discovery first. In practice, the request to the broadcast took about 5
-  seconds. The bond watchdog is **30 seconds** (`BOND_TIMEOUT`).
-- On later connections there is no pairing at all. The stack encrypts the link with the stored key
-  as soon as it connects.
+- Pairing uses LE legacy "Just Works" with no PIN, passkey, or confirmation dialog. The BTU responds
+  with bonding only, without MITM protection or Secure Connections.
+- The bonded broadcast arrives a few seconds after the native bond completes because the stack waits
+  for service discovery first. In practice this takes about 5 seconds; the bond watchdog is set to
+  **30 seconds** (`BOND_TIMEOUT`).
+- On subsequent connections no pairing runs; the stack encrypts the link using the stored bond key
+  as soon as GATT connects.
 
 If the connection is attempted without a bond, the first read of `SecurityStatus` fails with an
 authentication error, and the stack retries it on its own. The app may see only a timeout.
@@ -159,9 +157,9 @@ app tells the rider to forget the bike in the system Bluetooth settings and pair
 
 ## Current Time Service
 
-The phone also acts as a small GATT **server**. At the start of each session it opens the standard
-Bluetooth Current Time Service (`0x1805`) so the cluster can set its clock. It closes it when the
-session ends. Server code: `app/src/main/java/com/opensab/app/ble/cts/AndroidCtsServer.kt`. Payloads:
+The phone also runs a GATT server exposing the standard Bluetooth Current Time Service (`0x1805`)
+for the duration of each session so the cluster can set its clock. Server code:
+`app/src/main/java/com/opensab/app/ble/cts/AndroidCtsServer.kt`. Payloads:
 `sab/protocol/src/main/kotlin/com/opensab/sab/protocol/ble/cts/CtsData.kt`.
 
 | Characteristic | UUID | Properties | Payload |
@@ -199,6 +197,5 @@ server notifies every subscribed device with a fresh Current Time value.
 
 ## Link loss
 
-The transport publishes its connection state. When it drops to disconnected while a session is up,
-the session closes and reports a lost link. It does not reconnect on the same session. See
-[[Session Lifecycle]] for what happens next.
+When the transport transitions to disconnected during an active session, the session closes with a
+link-loss error instead of reconnecting in place. See [[Session Lifecycle]] for recovery behaviour.

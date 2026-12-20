@@ -2,66 +2,45 @@
 
 ## Which bikes have a BTU
 
-OpenSAB works with Honda motorcycles that carry a **BTU** (Bluetooth Telematics Unit), the module
-that talks to the phone and drives the instrument cluster. A bike with a BTU shows up in the app's
-scan as a Bluetooth device whose name starts with `HONDA BTU`.
+OpenSAB works with Honda motorcycles that have a **BTU** (Bluetooth Telematics Unit), the module that handles the phone link and drives the dash projection. When you scan in OpenSAB, a bike with a BTU advertises a Bluetooth name starting with `HONDA BTU`.
 
-There is no list of supported models inside the app. The app does not look the bike up anywhere: it
-reads what the BTU reports about itself (see [[Vehicle Identity]]) and asks you the two things the
-BTU does not say.
+Compatibility depends on whether your specific bike actually has the Bluetooth module installed from the factory. Honda sells the same model year with and without the BTU depending on the market. For example, some US-market 650 models shipped without a Bluetooth module even though European bikes from the same year have it. If your dash menu has no Bluetooth pairing option and nothing named `HONDA BTU` appears in a scan, the hardware is not there.
 
-## Tested
+OpenSAB does not keep a hardcoded model whitelist. When it connects, it reads what the BTU reports about itself (see [[Vehicle Identity]]) and asks you the two things the hardware does not report.
 
-**Only one bike has been tested: the Honda CB650R (2024)**, with its colour TFT cluster
-and left-hand four-way switch. The phone used was a Google Pixel 7.
+Both metric (`km`, `°C`) and imperial (`miles`, `°F`) units are supported. Temperature defaults to `°F` on US-locale phones and `°C` elsewhere, and you can switch temperature and ride distance units manually in [[Settings]].
 
-No other model has been tried. Other BTU bikes may work, but nobody has confirmed it. If you try
-one, please share what you see: [[Contributing Traces]].
+## Tested models
+
+Only one motorcycle has been tested end to end so far: the **2024 Honda CB650R** (colour TFT cluster, left-hand four-way switch), paired with a Google Pixel 7.
+
+Other Honda bikes with a BTU should work, but nobody has confirmed them yet. If you try OpenSAB on another model, please share what happens via [[Contributing Traces]].
 
 ## Reports from riders
 
-If you have tried OpenSAB on your bike, please tell us how it went, even if it just works. Open an
-issue with the **Compatibility report** template, or send a log as described in
-[[Contributing Traces]]. Each report adds a row here.
+Tried OpenSAB on your bike? Let us know how it went, even if everything worked on the first try. Open an issue using the **Compatibility report** template, or send a session log as described in [[Contributing Traces]], and we will add your bike to this table.
 
 | Bike | Year | Cluster | Phone, Android | App version | Result | Notes |
 |---|---|---|---|---|---|---|
-| CB650R | 2024 | Colour TFT | Pixel 7 | 1.0.2 | Works | The development bike, ridden daily. |
+| CB650R | 2024 | Colour TFT | Pixel 7 | 1.0.2 | Works | Development bike, ridden daily. |
 
-**Result** is one of: *Works*, *Works with problems* (say which in Notes), *Does not pair*,
-*Pairs, cluster shows nothing*.
+**Result** values: *Works*, *Works with problems* (explain in Notes), *Does not pair*, or *Pairs, cluster shows nothing*.
 
-## What happens on an untested bike
+## How OpenSAB handles untested bikes
 
-The app is built so that an unknown bike degrades instead of failing.
-
-**You describe the bike once.** The first time you pick a bike, the app asks about its cluster and
-saves a profile for it with three fields. Once the bike has connected, you can change them any time
-under **Paired Motorcycles** in [[Settings]]:
+When you connect to a bike for the first time, OpenSAB saves a small profile for it. You can edit these fields later under **Paired Motorcycles** in [[Settings]]:
 
 | Field | Choices | Default |
 |---|---|---|
-| Name | Free text, up to the limit shown under the field | The bike's series name |
+| Name | Free text (up to the counter under the field) | The bike's series name |
 | Type | Generic, Naked, Sport, Adventure, Touring, Custom, Scooter | Generic |
 | Cluster | Colour, or Segments | Colour |
 
-The type only changes the icon shown in the app. **Cluster** is the one that changes behaviour:
-the app asks "Does your cluster show colours?" with the answers "Yes, colour" and "No, it has
-segments". Nothing over Bluetooth tells the app which one it is, so it relies on your answer.
+**Type** only picks the icon shown in the phone app. **Cluster** changes what OpenSAB sends over Bluetooth, because the BTU never reports whether its display is colour TFT or monochrome LCD segments. The app asks "Does your cluster show colours?" ("Yes, colour" or "No, it has segments") and adjusts frames accordingly:
 
-**Colour cluster.** Screens are drawn with their full colours.
+- **Colour cluster:** frames use the full colour palette.
+- **Segment cluster:** colours are mapped to black and white, and characters a segment display cannot render are transliterated to plain ASCII before sending (`sab/session/src/main/kotlin/com/opensab/sab/session/projection/VehicleFramePolicy.kt`).
 
-**Segment cluster.** Every colour is folded to black and white, and text the display cannot show is
-converted to plain characters before it is sent
-(`sab/session/src/main/kotlin/com/opensab/sab/session/projection/VehicleFramePolicy.kt`).
+OpenSAB also respects the display capabilities the BTU advertises (such as whether it supports indicators or pop-ups). If a cluster reports that it does not accept pop-ups, OpenSAB downgrades them to an indicator icon instead of pushing an unsupported frame (`sab/session/src/main/kotlin/com/opensab/sab/session/vehicle/VehicleCapabilities.kt`).
 
-**Whatever the bike declares.** The BTU also says which display layers it accepts (indicators,
-pop-ups). The app follows it: if the bike does not accept pop-ups, a pop-up would be shown as an
-indicator icon instead of interrupting the screen. No feature sends pop-ups today
-(`sab/session/src/main/kotlin/com/opensab/sab/session/vehicle/VehicleCapabilities.kt`).
-
-If you picked the wrong cluster type, change it under **Paired Motorcycles**. It applies on the
-next connection.
-
-Even so, none of this replaces testing: on a bike nobody has tried, expect surprises, and see
-[[Troubleshooting]].
+If you picked the wrong cluster type during setup, change it under **Paired Motorcycles** and reconnect for it to take effect. On a bike nobody has tried before, check [[Troubleshooting]] if the dash looks off or stays blank.

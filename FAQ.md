@@ -1,73 +1,67 @@
 # FAQ
 
+## Does it work alongside the factory companion app?
+
+OpenSAB is a standalone replacement. You should not let both apps auto-connect at the same time, because Bluetooth Low Energy only allows one active GATT connection to the bike. If the factory companion app grabs the link in the background, OpenSAB cannot connect (or gets kicked off). Uninstall it or turn off its background auto-connect, and forget the bike in Android Bluetooth settings before pairing with OpenSAB. See [[Pairing Your Bike]].
+
+## Will there be an iOS version?
+
+Not from the current maintainer, who does not have a Mac or an iPhone to build and test on. Contributors who want to build an iOS client are very welcome. The entire Bluetooth protocol, handshake, frame format, and handlebar input spec are documented in this wiki starting at [[Protocol Overview]], with byte-level test vectors you can validate against directly.
+
+## Can OpenSAB disable E-Clutch or change bike/ECU settings?
+
+No. Honda's Bluetooth unit only handles instrument cluster projection and left-hand switch inputs. It has no access to the ECU, E-Clutch, riding modes, traction control, or any bike configuration settings, so no phone app can change them over Bluetooth.
+
+## Does it work outside Europe (miles / °F)?
+
+Yes, as long as your bike actually has the Bluetooth module installed (some models, like certain US-market 650s, shipped without the BTU; see [[Compatible Bikes]]). Temperature defaults to `°F` on US-locale phones and `°C` everywhere else, and both temperature and [[Ride Log]] distance units (`km` / `miles`) can be changed in [[Settings]]. Turn-by-turn navigation distances are read straight from Google Maps notifications, so they match whatever units Google Maps uses.
+
 ## Do I need an account?
 
-No. The app has no login, no server and no Google account requirement. It needs no root either.
-See [[Installing]].
+No. OpenSAB runs locally on your phone with no login, Google account, or root access required. See [[Installing]].
 
 ## Does it work without mobile data?
 
-The connection between phone and bike is Bluetooth and does not use the internet. The app itself
-uses the internet for two things: the weather forecast ([[Weather]]) and the map tiles of a ride's
-map, fetched only when you open it ([[Ride Log]]). Other things depend on the
-apps involved: Google Maps needs its own data or downloaded maps to guide, and on many phones
-Android's speech recogniser needs a connection for voice input ([[Voice And Sounds]]).
+The phone-to-bike connection is local Bluetooth and needs no internet. OpenSAB itself only goes online for weather forecasts ([[Weather]]), ride map tiles when you open a saved ride ([[Ride Log]]), the optional local AI model download ([[Local AI]]), garage webhooks if you configure them ([[Garage Door]]), and optional GitHub Releases update checks.
+
+Other apps have their own data needs: Google Maps needs mobile data or offline maps to navigate, and Android's speech recognizer often needs an internet connection for voice input ([[Voice And Sounds]]).
 
 ## Is my bike compatible?
 
-You need a Honda with a BTU (Bluetooth Telematics Unit). Only one bike has been tested, a CB650R.
-Others may work, and nobody has confirmed it yet. See [[Compatible Bikes]], and
-[[Contributing Traces]] if you try one.
+You need a Honda motorcycle fitted with a BTU (Bluetooth Telematics Unit). So far only the 2024 CB650R has been tested end to end; other BTU-equipped Hondas may work, and reports from riders on other models are very welcome. See [[Compatible Bikes]] and [[Contributing Traces]].
 
 ## Is it official? Is it from Honda?
 
-No. OpenSAB is free software under the GPL-3.0-or-later. It is not affiliated with, endorsed by or
-supported by Honda Motor Co., Ltd.
+No. OpenSAB is free software licensed under GPL-3.0-or-later and has no affiliation with Honda Motor Co., Ltd.
 
 ## Will it use a lot of battery?
 
-It keeps a Bluetooth link open and runs a background service while connected, and by default the
-phone screen stays on while you ride (**Keep Screen On While Riding** in [[Settings]]). No
-measurements have been made, so there is no figure to give. If your phone has a battery saver, allow
-**Unrestricted battery** for the app or it may stop the connection ([[Permissions]]).
+OpenSAB keeps a Bluetooth link and a foreground service running while you ride, and **Keep Screen On While Riding** is enabled by default in [[Settings]] (you can turn that off if your phone stays in a pocket). We have not run formal battery benchmarks yet. Whatever you choose, set OpenSAB to **Unrestricted battery** in Android settings so the OS does not kill the connection mid-ride ([[Permissions]]).
 
 ## Can I use another navigation app?
 
-Not today. Only Google Maps is read, and only while it is guiding. Waze, Calimoto and others do not
-show on the cluster. See [[Navigation]].
+Not yet. Right now OpenSAB only parses active turn-by-turn notifications from Google Maps. Waze, Calimoto, and other navigation apps do not appear on the cluster. See [[Navigation]].
 
 ## Which music apps work?
 
-Any player that publishes Android media controls, which is nearly every music app. Tidal and Spotify
-have been tried. Spotify does not let other apps browse its library, so **Play on start-up** is not
-available for it. See [[Music]].
+Any player that publishes standard Android media session controls, which covers almost every music and podcast app. Tidal and Spotify have been tested. Spotify restricts external apps from browsing its library, so **Play on start-up** is unavailable for Spotify. See [[Music]].
 
 ## Why does it ask for notification access?
 
-The app learns what is playing, who is calling, which message arrived and which turn Google Maps
-shows by reading those apps' notifications. Without it the cluster stays blank. The app has no
-server of its own and uses the internet only for the weather and for the map tiles of a ride's map,
-when you open it. Every permission the app can ask for,
-and what stops working without it, is listed in [[Permissions]]. None of them is needed to open the
-app.
+OpenSAB reads notifications from your music player, phone dialer, messaging apps, and Google Maps so it can show what is playing, who is calling, incoming messages, and upcoming turns on the cluster. Without notification access, those cluster screens stay empty. Every permission and what stops working without it is listed in [[Permissions]].
 
 ## Do I have to keep the app open?
 
-Once the bike is paired, the app connects in the background when you turn the key, if
-**Auto-Connect to Motorcycle** is on. For that to be reliable, allow **Unrestricted battery**. See
-[[Pairing Your Bike]].
+No. Once paired, OpenSAB connects in the background when you turn the ignition on, provided **Auto-Connect to Motorcycle** is enabled and battery optimization is set to **Unrestricted**. See [[Pairing Your Bike]].
 
-## The cluster shows its own screens. What now?
+## The cluster shows its own screens instead of OpenSAB. What now?
 
-Press **Take the screen** on the dashboard. If that does not help, see [[Troubleshooting]].
+Tap **Take the screen** on the dashboard. If the cluster still ignores projection frames, check [[Troubleshooting]].
 
-## Something does not work. Where do I look?
+## Something is broken. Where do I look?
 
-[[Troubleshooting]] lists the common symptoms and explains how to get a log from the app to attach
-to a bug report.
+Start with [[Troubleshooting]], which covers common symptoms and shows how to export a session log directly from the app to attach to a bug report.
 
 ## How can I help?
 
-Try the app on your bike and report what you see. A log from a bike nobody has tested is the most
-useful thing you can send ([[Contributing Traces]]). To change the code, start with [[Contributing]]
-and [[Building And Testing]].
+Try OpenSAB on your bike and tell us what happened. A session log from any Honda model other than the CB650R is the single most helpful thing you can send ([[Contributing Traces]]). If you want to contribute code, start with [[Contributing]] and [[Building And Testing]].

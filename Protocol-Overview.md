@@ -1,20 +1,20 @@
 # Protocol Overview
 
-This section describes the Bluetooth Low Energy protocol between a phone and the motorcycle's
-Bluetooth Telematics Unit (BTU). It covers what goes over the air and in which order. Every value in
-these pages comes from OpenSAB's source code and tests. Where the text names a file, that file is the
-authority.
+This section documents the Bluetooth Low Energy protocol between the phone and the motorcycle's
+Bluetooth Telematics Unit (BTU): wire formats, packet ordering, and error handling. Every value on
+these pages comes from OpenSAB's source code and tests; if a page disagrees with a cited source
+file, the source file wins.
 
 ## The model
 
-The motorcycle draws what it's sent and reports what the rider presses. The phone makes every decision.
+The BTU is a stateless BLE peripheral; all application logic and UI state live on the phone.
 
-- The **BTU** is a BLE peripheral. It draws the frames the phone writes and reports which handlebar
-  button was pressed. It keeps no application state: no menus, no media, no navigation.
-- The **phone** is the BLE central. It builds every screen, decides what each button does and keeps
-  every piece of state.
-- There is no server, account or cloud step. Pairing, the security handshake, screen projection,
-  input and firmware update all happen over the local BLE link.
+- The **BTU** (peripheral) draws the frames sent by the phone and reports raw handlebar button
+  presses. It stores no menus, media, or navigation state.
+- The **phone** (central) builds every screen, decides what each button press means, and owns all
+  session state.
+- No server, account, or cloud step is involved: pairing, the security handshake, screen projection,
+  input, and firmware update all run over the local BLE link.
 
 The protocol has two directions:
 
@@ -24,13 +24,14 @@ The protocol has two directions:
 | BTU to phone | DataCommunication ControlPoint (notify) | A `Receipt` for every frame |
 | BTU to phone | FunctionNotificationSource (notify) | One byte per handlebar event |
 
-The main loop runs two things side by side. The phone renders a frame, writes it and waits for its
-receipt. When a button press arrives, the page logic reacts and a new frame goes out.
+During an active session, the phone renders frames, writes them one at a time, and waits for each
+receipt. Incoming button presses feed the active page, which updates state and triggers the next
+frame.
 
 ## Layers
 
-Each layer depends on the one above it being complete. A session that fails at one layer never
-reaches the next.
+Connection setup walks through these layers in order; a failure in any layer aborts the session
+before the next one starts.
 
 | # | Layer | What it does | Page |
 |---|---|---|---|
@@ -50,9 +51,8 @@ Reference pages:
 
 ## A session, end to end
 
-This is the order `DefaultSessionPipeline` runs, from the scan to the first screen the rider sees.
-Pairing happens before the GATT connection. Every notification channel is armed before the first
-write to the DataCommunication service.
+`DefaultSessionPipeline` brings up a session in the sequence below, pairing before opening GATT and
+arming all notification channels before writing to the DataCommunication service.
 
 ```mermaid
 sequenceDiagram
@@ -96,17 +96,17 @@ sequenceDiagram
     BTU-->>Phone: Receipt (status, optional error position)
 ```
 
-Two points that are easy to get wrong:
+Two details in the startup sequence require attention:
 
-- The receipt of `REQUEST_SAB_MODE` does not grant the screen. The grant is the `0x09` byte on
-  FunctionNotificationSource. Until it arrives the cluster acknowledges frames but does not show
-  them. See [[SAB Mode]].
-- On later connections the bond already exists and the stack encrypts the link on its own. The
-  phone skips pairing and, when `SecurityStatus` reads `0x01`, skips the key exchange. Validation
-  runs on every connection.
+- The receipt of `REQUEST_SAB_MODE` does not grant the screen. Screen handover happens only when
+  `0x09` arrives on FunctionNotificationSource; until then the cluster acknowledges frames without
+  displaying them. See [[SAB Mode]].
+- On subsequent connections the bond already exists and the Bluetooth stack encrypts the link
+  automatically. The phone skips pairing and, when `SecurityStatus` reads `0x01`, skips key
+  exchange. Key validation still runs on every connection.
 
-While the session is up, the phone re-sends the active indicators mask every five seconds. This
-keeps the link busy.
+While a session is active, the phone re-sends the active indicators mask every five seconds to keep
+the link active.
 
 ## Reading this section
 

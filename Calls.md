@@ -1,106 +1,73 @@
 # Calls
 
-The cluster can ring for an incoming call and let you answer or decline from the handlebar. You can
-also start a call by saying a name or by choosing a favourite.
+OpenSAB lets you see incoming calls on the instrument cluster, answer or decline from the handlebar, and place calls by voice or from your starred favourites.
 
 ## What you need
 
-- **Notification access**. The app learns about calls from the notification the phone app posts,
-  which is how it knows who is calling. See [[Permissions]].
-- **Android 12 or newer.** Older versions have no call notification the app can read, so the cluster
-  cannot be told about a call at all.
-- To dial: **Contacts** and **Placing calls**. For voice dialling, also **Microphone**.
+- **Notification access** ([[Permissions]]): OpenSAB detects incoming calls from your phone app's call notification.
+- **Android 12 or newer**: older Android versions do not expose standard call notifications that the app can read, so calls cannot be sent to the cluster.
+- **Contacts** and **Placing calls**: needed to dial from the handlebar. Voice dialling also needs **Microphone**.
 
 ## Incoming calls
 
-With **Incoming Calls** on **Alert** (the default in [[Settings]]), a ringing call takes the screen
-whatever page you were on:
+When **Incoming Calls** is set to **Alert** (the default in [[Settings]]), a ringing call takes over the cluster from whichever screen you were on:
 
-- Header "Phone".
-- The caller's name, or the number when the name is unknown, on the first line. "Ringing" on the
-  second.
-- The left action declines and the right action answers.
+- Header: "Phone".
+- Line 1: caller's name, or their phone number if unknown.
+- Line 2: "Ringing".
+- Left action declines; right action answers.
 
 | Press | While ringing | During the call |
 |---|---|---|
-| Select | Answer | Nothing |
+| Select | Answer | No effect |
 | Back | Decline | Hang up |
-| Menu | Back to the carousel | Back to the carousel |
+| Menu | Return to the root carousel | Return to the root carousel |
 | Previous / Next, volume | Volume up and down | Volume up and down |
-| Mute | Pause or mute, per **Mute action** | The same |
+| Mute | Pause or mute (per **Mute action**) | Pause or mute (per **Mute action**) |
 
-When you answer, the second line changes to "In Call". When the call ends, the page goes away and
-you are back on the page you left.
+Once you answer, line 2 changes to "In Call". When the call ends, the cluster returns to the page you were viewing before.
 
-Menu takes you to the carousel and leaves the call running. The Phone entry then shows the caller and
-"Ringing" or "In Call", and Select opens the call page again.
+Pressing Menu returns to the carousel without dropping the call. The Phone entry then displays the caller and "Ringing" or "In Call", and pressing Select brings the call page back up.
 
-With the voice on (**Standard** or **Advanced**), the app says "Call from" and the name or the number, or
-"Incoming call" when it has neither. **Advanced** adds "Press Select to answer. Press Back to decline." The
-voice stays quiet during a call, so it does not talk into the conversation.
+With voice prompts set to **Standard** or **Advanced**, OpenSAB announces "Call from [name/number]" (or "Incoming call" if neither is available). **Advanced** adds "Press Select to answer. Press Back to decline." Voice prompts stay muted while a call is active so the app never talks over your conversation.
 
-With **Incoming Calls** on **Ignore**, the screen is not taken and nothing is spoken. The Phone icon
-lights up and the Phone entry shows the call. Select on it opens the call page, where Select answers.
-See [[Using The Cluster]].
+If you set **Incoming Calls** to **Ignore**, calls do not take over the screen or trigger voice announcements. The Phone status indicator still lights up and the Phone carousel entry shows the call, so you can open it manually and press Select to answer (see [[Using The Cluster]]).
 
 ## Calling by voice
 
-With no call up, Select on the Phone entry opens the **call menu**, which has two rows:
+When no call is active, pressing Select on the Phone entry opens the **call menu** with two choices:
 
 - **By voice**
 - **Favorites**
 
-A row that cannot open shows no right arrow and, with the voice on, is spoken as "unavailable" or
-"empty". Voice needs both permissions above. Favourites also needs at least one starred contact.
-Permissions are checked again each time you open the menu, so granting one in Android and coming
-back is enough.
+If a row cannot be opened (missing permissions, or no starred contacts), it has no right arrow and announces "unavailable" or "empty" when voice is on. Permissions are checked every time you open the menu, so granting one in Android takes effect immediately.
 
-To call by voice:
+To dial by voice:
 
-1. Select on **By voice**. A tone plays when the microphone opens and the cluster shows "Say a name".
-   Say the name. "Call Ana" works too, as do "phone Ana" and the Spanish "llama a Ana".
-2. The cluster lists the matches, one at a time, with the kind of number under the name: Mobile,
-   Home, Work, Main or Other. There are at most five entries. Previous and Next move the cursor. With
-   the voice on, each name is spoken as you land on it.
-3. Select calls the entry under the cursor. The cluster shows "Calling...", then the live call page.
-4. Back listens again.
+1. Select **By voice**. A tone plays when the microphone opens and the cluster shows "Say a name". Speak the contact's name (phrases like "Call Ana", "phone Ana", or "llama a Ana" also work).
+2. OpenSAB lists up to five matching entries one at a time, showing the number label (Mobile, Home, Work, Main, or Other) under the name. Use Previous and Next to scroll; each name is spoken aloud if voice is on.
+3. Press Select to dial the highlighted entry. The cluster shows "Calling..." and then switches to the live call screen.
+4. Press Back to listen again.
 
-If nothing was heard the cluster says "I didn't catch that". If nobody matches: "Not in contacts",
-and with the voice on, "Could not find" and what it heard. Back tries again. If the call cannot be
-placed: "Call failed", and Back tries again.
+If nothing was recognized, the cluster shows "I didn't catch that". If no contact matches, it shows "Not in contacts" (and speaks "Could not find [what it heard]"). If placing the call fails, it shows "Call failed". In all three cases, Back retries.
 
-If the microphone cannot open, the cluster names the reason: "No voice input", "No network",
-"Microphone error", "Voice service down", "Voice input error", "Microphone busy", "Language
-unsupported" or "Could not listen". When Android has blocked the microphone for a session started
-in the background it says "Open OpenSAB for mic": open the app on the phone once.
+If the microphone cannot start, the cluster shows a short reason: "No voice input", "No network", "Microphone error", "Voice service down", "Voice input error", "Microphone busy", "Language unsupported", or "Could not listen". If Android blocked the microphone because the session started in the background, the cluster displays "Open OpenSAB for mic"; opening the app once on the phone clears it.
 
-Speech recognition is Android's own. On many phones it needs a network connection.
+Speech recognition uses Android's built-in service, which requires a data connection on many devices.
 
 ### How names are matched
 
-The app asks Android's contact search and orders the answer. Best first: the whole name, then names
-where every word you said starts a word of the name, then names where some word does, then names that
-contain what you said. Ties go to your starred contacts and then to alphabetical order. A contact
-with several numbers is offered with each number, default first, up to the five entries.
+OpenSAB queries Android's contact search and ranks results in order: exact full-name match, matches where every spoken word starts a word in the contact's name, matches where at least one word does, and substring matches. Ties favour starred contacts first, then alphabetical order. If a contact has multiple numbers, each number is listed (default first) up to the five-entry cap.
 
-There is no sound-alike matching. If the name is spelt very differently from how the recogniser
-heard it, the result is "Not in contacts" rather than a guess. A wrong person is worse than no
-match on a motorcycle.
+Phonetic or fuzzy matching is deliberately omitted. If recognition garbles a name badly, the app prefers saying "Not in contacts" over dialling the wrong person while you are riding.
 
 ## Calling a favourite
 
-**Favorites** lists the contacts you starred in your phone's Contacts app, in alphabetical order.
-Every number of every starred contact is listed, with no limit of five. Previous and Next move, Select
-calls, Back leaves the list. Nothing needs the microphone.
+**Favorites** displays all contacts you have starred in Android's Contacts app in alphabetical order, including every phone number saved under each contact (with no five-entry cap). Scroll with Previous and Next, press Select to dial, and Back to leave. This works offline without using the microphone.
 
 ## Known limits
 
-- The app hands the number to Android and cannot tell whether the call connected. Whether a call you
-  placed then appears on the cluster as a live call has not been measured. If it does not, the call
-  still goes through on the phone.
-- Recent calls are not offered. Only voice and starred contacts are.
-- The microphone can be blocked when the app has not been in front of you since the session started.
-  A fix is in place for this, but it has not been confirmed on a bike. If you see "Open OpenSAB for
-  mic", open the app once.
-- A phone app that does not post a standard call notification cannot be seen by the app, so the
-  cluster will not ring for it.
+- OpenSAB hands outgoing calls to Android's telecom system and cannot verify whether the call actually connected. Whether outgoing calls placed this way always appear back on the cluster as a live call screen has not been tested on every dialer; even if the screen stays away, the call still goes through on the phone.
+- Recent call history is not shown on the cluster; only voice dialling and starred favourites are available.
+- On some Android versions, the microphone can be blocked if a session auto-connected while the app was in the background. A workaround is included, though it still needs road confirmation. If you see "Open OpenSAB for mic", open the app once.
+- Dialer apps that do not post standard Android call notifications cannot be detected by OpenSAB.

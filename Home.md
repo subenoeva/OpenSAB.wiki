@@ -1,15 +1,21 @@
 # OpenSAB
 
-OpenSAB is an open Android app that pairs with the Bluetooth Telematics Unit (BTU) of recent Honda
-motorcycles. It draws the instrument cluster screen from the phone and reads the handlebar switches
-back. No cloud, no account, no root: the bike renders what the phone sends, and the phone decides
-everything else.
+OpenSAB is an open-source Android app for Honda motorcycles equipped with a Bluetooth Telematics Unit (BTU). Your phone draws the instrument cluster screens over Bluetooth Low Energy and reads the left-hand handlebar switches back. Everything runs directly between your phone and the bike, without any cloud backend or account.
 
-## Where to start
+## For riders
 
-- **I ride.** Install the app, pair the bike and learn the switches: [[Installing]], then
-  [[Pairing Your Bike]] and [[Using The Cluster]]. Every ride is recorded on the phone: [[Ride Log]].
-- **I build.** How the code is laid out and how to change it safely: [[Architecture]], then
-  [[Building And Testing]] and [[Contributing]].
-- **I want the protocol.** The wire format, frame by frame, with byte vectors checked against the
-  test suite: [[Protocol Overview]].
+- **Getting started:** [[Installing]], [[Compatible Bikes]], [[Pairing Your Bike]], and [[Permissions]].
+- **On the bike:** [[Using The Cluster]], [[Music]], [[Calls]], [[Messages]], [[Navigation]], [[Weather]], and [[Voice And Sounds]].
+- **Extras:** [[Ride Log]], [[Local AI]], [[Crash Detection]], and [[Garage Door]].
+- **Help:** [[Settings]], [[Troubleshooting]], and [[FAQ]].
+
+## For developers
+
+- **Codebase:** [[Architecture]], [[Invariants]], [[Session Lifecycle]], and [[Writing A Page]].
+- **Workflow:** [[Building And Testing]], [[Contributing]], and [[Contributing Traces]].
+
+## Protocol documentation
+
+Start with [[Protocol Overview]] for the complete wire-level specification of the BLE transport, security handshake, function assignment, projection frames, receipts, and handlebar inputs, with byte vectors checked against the test suite.
+
+The protocol docs are self-contained and detailed enough to build independent clients for other platforms, including iOS.

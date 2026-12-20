@@ -1,8 +1,8 @@
 # SAB Mode
 
-The instrument cluster has two display modes. In one it draws its own screens. In the other it
-draws the frames the phone sends. This page covers how the phone asks for the screen, how it learns
-the answer and what happens when the rider takes the screen back.
+The instrument cluster operates in two display modes: its native instrument UI (`HU_MODE`) and
+phone-projected frames (`SAB_MODE`). This page covers requesting screen handover, reading the mode
+verdict, and handling transitions back to native screens.
 
 ## HU_MODE and SAB_MODE
 
@@ -15,9 +15,9 @@ The cluster boots in `HU_MODE`. OpenSAB holds the mode as `DashboardMode`
 (`sab/protocol/src/main/kotlin/com/opensab/sab/protocol/input/HandlebarEvent.kt`), and every
 session starts at `HU_MODE` on the phone side too.
 
-Until the cluster moves to `SAB_MODE`, every frame the phone writes is lost. The BTU still answers
-each one with a normal receipt, so from the phone's side nothing looks wrong. This is how a session
-can look healthy in the log while the rider sees the stock tachometer.
+Until the cluster enters `SAB_MODE`, projected frames are silently discarded even though the BTU
+still returns success receipts for them. As a result, a session can log clean frame receipts while
+the cluster continues showing the stock tachometer.
 
 ## Requesting SAB mode
 
@@ -57,8 +57,8 @@ back to its own screens. That path writes the same two-byte frame
 
 ## The verdict arrives as a 0x09 notification, never in the receipt
 
-The BTU answers the request in two separate ways, and only one of them says anything about the
-screen.
+`REQUEST_SAB_MODE` triggers two separate notifications; only the second reports whether the cluster
+handed over the screen.
 
 **The receipt** comes back on the ControlPoint, as for any frame. It carries the command, the same
 `requestId` and a status. Here is a receipt accepting the request above:
@@ -84,29 +84,27 @@ handlebar presses. It is a single byte:
 09
 ```
 
-OpenSAB changes its mode only on one of these two bytes. `DefaultInputDispatcher`
-(`sab/session/src/main/kotlin/com/opensab/sab/session/input/InputDispatcher.kt`) is the single
-place that writes the mode, and it does so only from FunctionNotificationSource. Deriving the mode
-from the receipt, or from anything else, gives a session that logs success while the cluster keeps
-its own screen.
+`DefaultInputDispatcher`
+(`sab/session/src/main/kotlin/com/opensab/sab/session/input/InputDispatcher.kt`) is the sole owner
+of `DashboardMode` and updates it strictly from `0x09` and `0x0A` notifications on
+FunctionNotificationSource, never from ControlPoint receipts.
 
-Two details matter when reading a trace:
+Two trace details to account for:
 
-- **The BTU reports its current mode when the phone subscribes.** A few milliseconds after the
-  phone arms notifications on FunctionNotificationSource, the BTU pushes a `0x0A`. That byte is
-  state, not a reply to the request, and it can arrive while the request is still in flight.
-  OpenSAB does not discard it. It records `HU_MODE`, which is true at that moment.
-- **The `0x0A` notification is not the `0x0A` command.** The same value means `REQUEST_SAB_MODE`
-  when the phone writes it to the ControlPoint, and `HU_MODE` when the BTU sends it on
-  FunctionNotificationSource. The characteristic tells them apart.
+- **Initial mode push on subscribe:** a few milliseconds after the phone arms notifications on
+  FunctionNotificationSource, the BTU pushes `0x0A`. This reports the cluster's current state rather
+  than rejecting `REQUEST_SAB_MODE`, and may arrive while the request is in flight. OpenSAB records
+  `HU_MODE` as reported.
+- **Value `0x0A` is reused across characteristics:** written to ControlPoint it is
+  `REQUEST_SAB_MODE`, whereas notified on FunctionNotificationSource it means `HU_MODE`.
 
 When `0x09` arrives, the projection engine mounts its root page and writes the first frame. From
-then on the cluster draws every frame.
+then on the cluster renders every projected frame.
 
 ## There is no way back
 
-The protocol has no command to return the cluster to `HU_MODE`. The phone can only ask for the
-screen. Giving it back is the rider's decision, made on the motorcycle.
+The protocol defines no inverse command to return the cluster to `HU_MODE`. Only the rider can exit
+`SAB_MODE` from the motorcycle controls.
 
 When the cluster takes the screen back, the BTU sends `0x0A` on FunctionNotificationSource.
 OpenSAB then (`cluster/src/main/kotlin/com/opensab/cluster/BaseStateManager.kt`):
@@ -129,21 +127,19 @@ Because a missing grant is invisible in the receipts, OpenSAB watches for it.
 starts right after the request is written. After **10 seconds** (the **Wait for the Cluster Screen** setting) it checks the mode:
 
 - If the mode is `SAB_MODE`, it does nothing.
-- If not, it logs a warning that no `0x09` arrived and the cluster still owns the screen, then
-  calls its callback. The dashboard card then suggests pressing the d-pad on the handlebar. That is
-  a suggestion and not a diagnosis: the protocol cannot tell the app why the cluster kept its screen.
+- Otherwise, it logs a warning that no `0x09` arrived and invokes its callback. On the dashboard,
+  this displays a prompt suggesting the rider press the handlebar d-pad (the protocol reports no
+  reason for keeping `HU_MODE`).
 
-The watchdog only observes. It never sets the mode and never closes the session. What the callback
-does depends on who started it:
+The watchdog is strictly observational: it never changes `DashboardMode` or closes the session.
+Callback behaviour depends on the caller:
 
 | Started by | On timeout |
 |---|---|
 | The connection pipeline | Logs that the engine is running blind: frames are acknowledged but not shown |
 | A request from the app's dashboard | Marks the request as denied, so the dashboard offers it again |
 
-A new request cancels the previous watchdog before starting its own, so only one runs at a time.
+A new request cancels any active watchdog before starting its own, so only one runs at a time.
 
-A watchdog warning is where to start reading the log, not a diagnosis. It says the cluster did not
-hand the screen over within 10 seconds. One known cause is an incomplete assignment: if the
-`MODE_SAB` and `MODE_HU` records are not accepted, the `0x09` does not arrive. The assignment
-report just before the request shows it. See [[Function Assignment]].
+When the watchdog fires, check the [[Function Assignment]] report immediately preceding the request:
+if `MODE_SAB` or `MODE_HU` was not accepted, the cluster will not emit `0x09`.

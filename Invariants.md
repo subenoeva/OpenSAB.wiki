@@ -1,84 +1,46 @@
 # Invariants
 
-Four facts explain the shape of a lot of code. Each one costs a bad afternoon if you meet it by
-accident. For each: what it is, why it holds, and what breaks if you ignore it.
+Four constraints shape most of the protocol, session and engine code in OpenSAB. Each one reflects either a firmware quirk on the bike or a concurrency bug we hit during real sessions, so it helps to know them before modifying the stack.
 
-## 1. The cluster boots in HU_MODE and discards everything until asked
+## 1. The cluster boots in HU_MODE and discards frames until asked
 
-**What.** After a connection the cluster shows its own screens (`HU_MODE`). Every frame the phone
-writes is acknowledged and then thrown away, until the phone writes `REQUEST_SAB_MODE` (`0x0A`) and
-the cluster moves to `SAB_MODE`.
+Right after a BLE connection comes up, the cluster shows its own native instrument UI (`HU_MODE`). Any projection frame the phone sends in this state is acknowledged by the BTU and then silently dropped until the phone writes `REQUEST_SAB_MODE` (`0x0A`) and the cluster switches to `SAB_MODE`.
 
-The answer arrives as a `0x09` notification on the function notification channel. It never arrives
-in the `Receipt` of the request. There is no command to go back to `HU_MODE`: taking the screen
-back is the rider's call, on the bike.
+The cluster confirms the mode switch with a `0x09` notification on the function notification channel, never in the `Receipt` of the `0x0A` write. The `Receipt` only tells you the BTU accepted the request bytes; the cluster itself decides whether to hand over the screen. There is also no command to switch back to `HU_MODE`, because returning to the native dashboard is always initiated by the rider on the bike. See [[SAB Mode]] for the wire details.
 
-**Why.** The mode belongs to the cluster, and the receipt only says the BTU accepted the bytes. The
-wire format is on [[SAB Mode]].
+Ignoring this leads to two subtle bugs:
 
-**What breaks.** Two mistakes.
+- Treating a successful `0x0A` receipt as screen ownership causes the engine to send frames that get acknowledged and discarded, while the logs look completely healthy. `SabModeWatchdog` (`sab/session/src/main/kotlin/com/opensab/sab/session/input/SabModeWatchdog.kt`) watches for this exact failure mode (frames acknowledged with no `SAB_MODE` grant).
+- Trying to add a software "exit to bike UI" command hits a dead end. When the cluster switches back to `HU_MODE`, `BaseStateManager` (`cluster/src/main/kotlin/com/opensab/cluster/BaseStateManager.kt`) pauses frame emission while keeping its navigation stack intact, then re-projects the active page automatically if `SAB_MODE` returns.
 
-- Treating the receipt of the request as the grant. The engine paints into a cluster that is still
-  discarding every frame, and nothing in the log looks wrong. `SabModeWatchdog`
-  (`sab/session/src/main/kotlin/com/opensab/sab/session/input/SabModeWatchdog.kt`) exists to flag
-  exactly this: frames acknowledged, none shown.
-- Looking for a "go back" command. There is none. While the cluster is in `HU_MODE` the engine
-  suspends emission and keeps its state, then re-projects the current page when `SAB_MODE` returns
-  (`cluster/src/main/kotlin/com/opensab/cluster/BaseStateManager.kt`).
+## 2. Optional null fields write zero bytes
 
-## 2. An optional field set to null writes no byte at all
+In projection frames, an absent optional ID is omitted completely from the payload rather than encoded as `0x00`. The binary writer enforces this with `putIdOrOmit` in `sab/protocol/src/main/kotlin/com/opensab/sab/protocol/projection/ProjectionBuffer.kt`.
 
-**What.** In a frame, an optional id that has no value is left out of the byte stream. It is not
-written as `0x00`. The encoder helper is `putIdOrOmit`
-(`sab/protocol/src/main/kotlin/com/opensab/sab/protocol/projection/ProjectionBuffer.kt`).
+Because the wire format is positional, every field's offset depends on the exact length of everything before it. Dropping an optional field shortens the frame. Writing a stray `0x00` shifts every subsequent byte by one, causing the BTU to reject the frame and report the offending offset in `Receipt.errorPosition`.
 
-**Why.** The frame layouts are positional. A field's meaning depends on how many bytes came before
-it, so an absent optional field shortens the frame.
+A handful of structures deliberately work the other way: for example, the optional action block inside a pop-up frame is zero-filled rather than omitted. The encoder makes that difference explicit at every call site by using a separate helper, `putIdOrZero`. See [[Projection Frames]] for the layouts and [[Receipts And Errors]] for how `errorPosition` maps back to fields.
 
-**What breaks.** Writing `0x00` for a missing field shifts every later offset by one. The BTU
-rejects the frame and reports the offset it rejected in `Receipt.errorPosition`. A few layouts do
-the opposite on purpose: the optional action block of a pop-up is zero-filled, not omitted. The
-encoder spells that out with a different helper, `putIdOrZero`, so the choice is always visible at
-the call site. The layouts are on [[Projection Frames]] and the error positions on
-[[Receipts And Errors]].
+This positional sensitivity is why protocol encoder tests start from hand-checked byte vectors and verify the exact bytes written to the wire. Checking decoded model fields alone will not catch a shifted offset.
 
-This is why encoder tests start from byte vectors and check the bytes that reach the wire. Only a
-test of the bytes catches a misplaced offset.
+## 3. PageProvider is the unit of screen and owns its mirror
 
-## 3. A PageProvider is the unit of screen, and it owns its mirror
+A `PageProvider` combines four responsibilities in one class: building the wire frame (`render`), producing the phone-side dashboard twin of that frame (`mirror`), turning a handlebar input into a `NavigationAction` (`onInput`), and exposing repaint triggers (`invalidations`).
 
-**What.** A page is one class that renders a frame (`render`), builds the phone-side twin of that
-frame (`mirror`), translates a handlebar press into a navigation action (`onInput`) and can ask for
-a repaint (`invalidations`). The mirror has no default implementation, so a page that forgets it
-does not compile.
+`mirror()` deliberately has no default implementation. If a default existed, a contributor could add a new screen that compiles without dashboard support, leaving the rider with a handlebar function that is invisible or unreachable on the phone. Keeping `render()` and `mirror()` on the same instance also prevents them from drifting out of sync, since both read the same snapshot of state at the same instant.
 
-**Why.** The dashboard on the phone shows what the cluster shows and lets the rider press the same
-buttons. If the frame and its twin came from two places, they would disagree sooner or later. With
-one instance, one instant and one state, they cannot.
+`cluster/src/test/kotlin/com/opensab/cluster/PageProviderMirrorContractTest.kt` verifies these guarantees across pages: every enabled mirror action produces an effect, no reachable handlebar function is missing from the mirror, slots never collide, and mirror text matches the projected frame. See [[Writing A Page]] for the full walkthrough.
 
-**What breaks.** A page with no mirror is a function the rider has on the handlebar and not on the
-phone. A mirror built from separate state can show a screen the bike is not showing. The contract
-test `cluster/src/test/kotlin/com/opensab/cluster/PageProviderMirrorContractTest.kt` checks that
-every enabled action has an effect, that no reachable function is hidden, that no two actions
-collide and that the mirror text matches the frame. The details are on [[Writing A Page]].
+## 4. Every shared resource has a single owner
 
-## 4. Every shared resource has one owner
+Every coroutine scope, timer, counter and BLE write path has one explicit owner documented in its KDoc:
 
-**What.** A coroutine scope, a timer, a counter, a write path: each has one explicit owner, and the
-class documentation names it. Examples:
+- `SabSessionController` is the sole creator, closer and state publisher for every `SabSession`.
+- `ControlPointGateway` is the sole writer to the DataCommunication ControlPoint characteristic.
+- `SerializedGattQueue` is the sole entry point for starting GATT operations.
 
-- `SabSessionController` is the only class that creates a session, closes it and publishes its
-  state.
-- `ControlPointGateway` is the only writer to the DataCommunication ControlPoint.
-- `SerializedGattQueue` is the only place a GATT operation is started.
+Most of the painful bugs we ran into in early garage testing came from split or unclear ownership rather than bad business logic. Each component behaved properly in isolation, so unit tests passed, while concurrent callers interleaved ControlPoint commands or raced teardown against reconnection. One race tore down BLE notifications while leaving the session scope alive, so the app reported "connected" while zero frames reached the cluster.
 
-**Why.** The real bugs in this project were never wrong logic. They were two owners for one thing,
-or none. Each piece in isolation did the right thing, so no unit test saw them.
+Along the same lines, avoid treating a timeout by itself as proof that an operation failed. We have already seen GATT, bonding and projection timeouts fire while the underlying operation still completed. Whenever possible, assert on the observable effect (a frame reaching the wire, a matching receipt, a state transition) instead of waiting on a clock.
 
-**What breaks.** A second writer to the ControlPoint interleaves commands the bike takes one at a
-time. A second closer races the first and can leave a scope alive with its notifications already
-torn down: the log says "connected" and no frame reaches the cluster. A timeout is not evidence
-either. Three times a timeout coexisted with the operation working underneath, so measure the
-effect, not the wait.
-
-The full walk-through, with each owner named, is on [[Session Lifecycle]].
+See [[Session Lifecycle]] for the complete ownership map from scan to teardown.

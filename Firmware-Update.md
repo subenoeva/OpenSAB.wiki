@@ -1,7 +1,7 @@
 # Firmware Update
 
-The BTU has a separate service for firmware updates. It sits outside the normal session: nothing in
-[[Session Lifecycle]] depends on it.
+The BTU exposes a dedicated DFU service for firmware updates outside the normal
+[[Session Lifecycle]].
 
 ## What the unit exposes
 
@@ -34,13 +34,11 @@ the transfer in this order:
    chunk is whatever is left: a 600-byte image goes as 256, 256 and 88.
 3. Write `APPLY_FIRMWARE` to the ControlPoint, with response.
 
-Its state moves through `Idle`, `Preparing`, `Transferring` (with bytes sent and a percentage),
-`Validating`, `Applying`, `Completed` and `Failed`. `abortUpdate` writes `ABORT_DFU` and returns to
-`Idle`. An empty image is refused.
+The state machine transitions through `Idle`, `Preparing`, `Transferring` (tracking bytes sent and
+percentage), `Validating`, `Applying`, `Completed`, and `Failed`. Empty images are rejected, and
+`abortUpdate` writes `ABORT_DFU` before returning to `Idle`.
 
-The manager is tested only against a mock transport
-(`sab/session/src/test/kotlin/com/opensab/sab/session/dfu/DFUManagerTest.kt`), and nothing in the
-app calls it. The `Validating` state is only a step in the state machine; the manager does not
-read any answer from the BTU before it applies the image.
-
-The only DFU operation the app performs on a real connection is reading FirmwareVersion.
+`DefaultDFUManager` is currently unwired in the app and tested only against a mock transport
+(`sab/session/src/test/kotlin/com/opensab/sab/session/dfu/DFUManagerTest.kt`). Its `Validating`
+state is a local placeholder: the manager does not read any response from the BTU before sending
+`APPLY_FIRMWARE`. On real connections, OpenSAB only reads `FirmwareVersion`.

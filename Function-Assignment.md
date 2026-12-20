@@ -1,12 +1,11 @@
 # Function Assignment
 
-The BTU knows nothing about the app until the phone tells it. Assignment is that step: the phone
-registers the handlebar functions it wants to hear about and the colour palette its frames will use.
-It runs on every connection, after [[Vehicle Identity]] and before [[SAB Mode]].
+On every connection, after [[Vehicle Identity]] and before [[SAB Mode]], the phone registers the
+handlebar functions it wants to receive and the RGB colour palette used by projection frames.
 
 ## Why functions are assigned
 
-Assignment has two halves.
+Assignment registers two kinds of entries:
 
 - **Functions.** The phone registers each `FunctionId` it wants to receive. After that, a press of
   a registered button arrives as one byte on FunctionNotificationSource (see [[Handlebar Input]]).
@@ -40,7 +39,7 @@ All examples below use `requestId` `0x1234`.
 
 ## Function record
 
-Five bytes. This is the record for every function except the two volume keys.
+A standard function record is 5 bytes and covers every function except the two volume keys.
 
 | Offset | Size | Content |
 |---|---|---|
@@ -96,7 +95,7 @@ Presses of these keys still arrive as ordinary function bytes on FunctionNotific
 
 ## Color record
 
-Seven bytes. One record per palette slot.
+Each palette slot is registered with a 7-byte colour record.
 
 | Offset | Size | Content |
 |---|---|---|
@@ -115,11 +114,10 @@ Seven bytes. One record per palette slot.
 02 12 34 02 D6 47 47
 ```
 
-The palette has 19 `ColorId` values, but only 17 are registered. `PURE_WHITE` (0) and `PURE_BLACK`
-(1) are fixed colours of the cluster, not reassignable slots, so OpenSAB never sends a record for
-them. The RGB value of every slot is in
-`sab/protocol/src/main/kotlin/com/opensab/sab/protocol/assignment/ColorId.kt`, and the frames use
-the same table.
+Of the 19 `ColorId` values, only 17 are sent: `PURE_WHITE` (0) and `PURE_BLACK` (1) are fixed
+cluster colours and cannot be reassigned. The RGB table is defined in
+`sab/protocol/src/main/kotlin/com/opensab/sab/protocol/assignment/ColorId.kt` and shared with frame
+encoding.
 
 ## The batch
 
@@ -139,12 +137,12 @@ That is 27 records with a `requestId`, then the end marker.
 The exchange runs like this (`AssignmentManager.kt`):
 
 1. **Subscribe first.** The phone enables notifications on AssignmentControl and waits up to
-   2 seconds for the subscription to be armed. If it is not, the phone still writes the batch, but
-   every record will read as unanswered.
-2. **One record per write.** Each record is a separate write without response. No record is longer
-   than 8 bytes, so none ever needs splitting.
-3. **Wait for its result.** After each write the phone waits up to 300 ms for the result carrying
-   that `requestId`, then moves on to the next record whether or not it arrived.
+   2 seconds for the subscription to arm. If it times out, the batch is still written, though every
+   record will time out as unanswered.
+2. **One record per write.** Each record is sent as an individual write without response. At 8 bytes
+   maximum, no record requires splitting.
+3. **Wait for each result.** After each write, the phone waits up to 300 ms for the result carrying
+   that `requestId` before advancing to the next record.
 4. **Close the batch** with `END_ASSIGNMENT`.
 
 ### Assignment result
@@ -185,10 +183,9 @@ The batch ends with a single byte, `0x03`, written to AssignmentControl:
 03
 ```
 
-It is a separate write after the whole batch, never part of it. It carries no `requestId` and the
-BTU does not answer it with an assignment result. The BTU does send a notification after it that
-does not parse as a result, so OpenSAB logs one "unparseable AssignmentControl notification" per
-batch. That line is expected.
+`END_ASSIGNMENT` is written separately after the 27 records, carries no `requestId`, and produces no
+standard assignment result. The BTU replies with a non-result notification that OpenSAB logs as an
+expected "unparseable AssignmentControl notification".
 
 ## FunctionId and ColorId
 

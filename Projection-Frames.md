@@ -1,8 +1,8 @@
 # Projection Frames
 
-Everything the rider sees on the cluster is a frame the phone writes to the DataCommunication
-ControlPoint. This page gives the byte layout of each frame. The BTU answers every frame with a
-receipt, covered in [[Receipts And Errors]].
+Every screen, popup, and status-bar update shown on the cluster is a binary frame written to the
+DataCommunication ControlPoint. This page specifies the wire layout of each frame type; receipts
+and error handling are covered in [[Receipts And Errors]].
 
 The encoder is `sab/protocol/src/main/kotlin/com/opensab/sab/protocol/projection/FrameEncoder.kt`.
 The frame types are in `ProjectionFrame.kt` and the byte helpers in `ProjectionBuffer.kt`, in the
@@ -24,12 +24,13 @@ Colour, icon and body type values are listed in [[Enum Catalog]].
 
 ## Encoding rules
 
-A frame is a flat sequence of bytes with no length prefix and no padding. The BTU finds each field
-by counting bytes from the start, so every rule below is about keeping that count right.
+Frames are packed flat with no frame-level length prefix or alignment padding. Because the BTU
+locates each field sequentially from offset 0, any extra or missing byte shifts every subsequent
+field.
 
-**Ids are one byte.** Colour ids and icon ids are written as a single unsigned byte. The same icon
-value can mean different pictures in different frames: `0x01` is a left arrow both in a `MENU` and
-in a `LIVE_SCREEN`, but they are separate icons. See [[Enum Catalog]].
+**Ids are one byte.** Colour ids and icon ids are single unsigned bytes. Icon values are scoped to
+the field that carries them (for example, `0x01` is `MENU_ARROW_LEFT` in a `MENU` and
+`LIVE_ARROW_LEFT` in a `LIVE_SCREEN`; see [[Enum Catalog]]).
 
 **Text is length, bytes, colour.** Every text field is written as:
 
@@ -55,10 +56,9 @@ The cut happens on whole code points, so a multi-byte character is never split i
 and the extra attributes of a live screen action. When one has no value, the encoder writes nothing
 in its place, and every later field moves one byte forward (`ProjectionBuffer.putIdOrOmit`).
 
-Writing `0x00` in place of an absent field is the most common way to break a frame. The extra byte
-shifts every field after it by one. The BTU then reads each later field from the wrong byte and
-rejects the frame at whatever offset first makes no sense. See [[Receipts And Errors]] for how to
-find it.
+Writing `0x00` for an absent optional field is a common encoding bug: the extra byte shifts every
+subsequent field by one, and the BTU rejects the frame at the first shifted offset that fails
+validation (see [[Receipts And Errors]]).
 
 **A tint travels only with its icon.** This is what tells the BTU whether the byte after an icon is
 a tint or the next field:
@@ -132,8 +132,8 @@ the second line.
 
 ### Vectors
 
-The smallest live screen: `requestId` 1, black backgrounds (`0x01`), no header text, no actions, no
-content icon, no content text. Twelve bytes, with every optional field absent:
+Minimal 12-byte live screen (`requestId` 1, black `0x01` backgrounds, empty header and content
+text, no actions, no content icon, all optional fields omitted):
 
 <!-- vector: sab/protocol/src/test/kotlin/com/opensab/sab/protocol/projection/FrameEncodingGoldenTest.kt#encodeGoldenVectorG4LiveScreenMinimal -->
 ```hex
@@ -155,8 +155,8 @@ content icon, no content text. Twelve bytes, with every optional field absent:
 | 10 | `00` | Content line 1, empty |
 | 11 | `00` | Content line 2, empty |
 
-The music screen OpenSAB sends, with both actions filled: `requestId` 5, header `Music`, title
-`Song`, artist `Artist`, paused. Thirty-eight bytes:
+38-byte music live screen with both actions populated (`requestId` 5, header `Music`, title `Song`,
+artist `Artist`, paused):
 
 <!-- vector: cluster/src/test/kotlin/com/opensab/cluster/LiveScreenPresetsGoldenVectorTest.kt#encodeGoldenVectorG5LiveScreenFullActions -->
 ```hex
@@ -216,8 +216,8 @@ applies this in `cluster/src/main/kotlin/com/opensab/cluster/rootmenu/RootMenuPa
 
 ### Vector
 
-`requestId` 8, header `Menu`, four direction icons and a content icon, all with tint `0x02`, and one
-line of text, `Opcion 1`. Thirty-two bytes:
+32-byte menu frame (`requestId` 8, header `Menu`, four direction icons and a content icon all tinted
+`0x02`, one line of text `Opcion 1`):
 
 <!-- vector: sab/protocol/src/test/kotlin/com/opensab/sab/protocol/projection/FrameEncodingGoldenTest.kt#encodeGoldenVectorG8MenuScreenWithFourArrowsAndOneTextLine -->
 ```hex
@@ -240,8 +240,8 @@ line of text, `Opcion 1`. Thirty-two bytes:
 
 ## POP_UP
 
-A popup is a modal message drawn over the current screen, with an icon, up to 90 bytes of text and
-up to two buttons. No feature sends one today; the engine supports it.
+A popup draws a modal overlay over the current screen with an icon, up to 90 bytes of text, and up
+to two action buttons. The engine implements it, though no current feature triggers one.
 
 Command `0x02`. Fields in order:
 
@@ -275,8 +275,8 @@ the right one `POSITIVE`
 
 ### Vector
 
-`requestId` 7, black background, icon `0x0A` tinted `0x02`, text `Aviso` in colour `0x02`, one left
-button. Eighteen bytes:
+18-byte popup (`requestId` 7, black background, icon `0x0A` tinted `0x02`, text `Aviso` in colour
+`0x02`, left button only):
 
 <!-- vector: sab/protocol/src/test/kotlin/com/opensab/sab/protocol/projection/FrameEncodingGoldenTest.kt#encodeGoldenVectorG7PopUpWithOneActionButton -->
 ```hex
