@@ -12,6 +12,7 @@
 - [[Messages]]
 - [[Navigation]]
 - [[Weather]]
+- [[Ride Log]]
 - [[Voice And Sounds]]
 - [[Settings]]
 - [[Troubleshooting]]

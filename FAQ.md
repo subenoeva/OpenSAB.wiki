@@ -8,7 +8,8 @@ See [[Installing]].
 ## Does it work without mobile data?
 
 The connection between phone and bike is Bluetooth and does not use the internet. The app itself
-uses the internet for one thing: the weather forecast ([[Weather]]). Other things depend on the
+uses the internet for two things: the weather forecast ([[Weather]]) and the map tiles of a ride's
+map, fetched only when you open it ([[Ride Log]]). Other things depend on the
 apps involved: Google Maps needs its own data or downloaded maps to guide, and on many phones
 Android's speech recogniser needs a connection for voice input ([[Voice And Sounds]]).
 
@@ -45,7 +46,8 @@ available for it. See [[Music]].
 
 The app learns what is playing, who is calling, which message arrived and which turn Google Maps
 shows by reading those apps' notifications. Without it the cluster stays blank. The app has no
-server of its own and uses the internet only for the weather. Every permission the app can ask for,
+server of its own and uses the internet only for the weather and for the map tiles of a ride's map,
+when you open it. Every permission the app can ask for,
 and what stops working without it, is listed in [[Permissions]]. None of them is needed to open the
 app.
 

@@ -30,6 +30,7 @@ fits, the last section of this page says how to collect a log and what to includ
 | "I didn't catch that", "No network" or "Open OpenSAB for mic" | Nothing was heard, the phone's speech service needs a connection, or Android silenced the microphone | See the table of cluster lines in [[Voice And Sounds]]. For the last one, open the app on the phone once |
 | Calls do not ring on the cluster | Older than Android 12, **Notification access** is off, or **Incoming Calls** is set to **Ignore** | See [[Calls]] |
 | A message does not appear on the cluster | **Notification access** is off, or **Incoming Messages** is set to **Ignore** | See [[Messages]] |
+| No ride is recorded | **Precise location** is missing: it was never asked for after an update, only approximate location is allowed, or it was denied. Or **Record rides** is off | Tap the card on the **Rides** tab, or the button on the ride chip. If Android no longer asks, turn on **Use precise location** in OpenSAB's Android settings. See [[Ride Log]] |
 | No weather | **Approximate location** or the phone's location switch is off, or there is no internet | See [[Weather]] and [[Permissions]] |
 | A handlebar press does something unexpected | Back and Select mean different things on each page | See [[Using The Cluster]] |
 | The bike is one nobody has tested and things look odd | The cluster may differ from the CB650R | Get a log, and see [[Contributing Traces]] |

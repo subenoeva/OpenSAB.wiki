@@ -8,7 +8,7 @@ everything else.
 ## Where to start
 
 - **I ride.** Install the app, pair the bike and learn the switches: [[Installing]], then
-  [[Pairing Your Bike]] and [[Using The Cluster]].
+  [[Pairing Your Bike]] and [[Using The Cluster]]. Every ride is recorded on the phone: [[Ride Log]].
 - **I build.** How the code is laid out and how to change it safely: [[Architecture]], then
   [[Building And Testing]] and [[Contributing]].
 - **I want the protocol.** The wire format, frame by frame, with byte vectors checked against the

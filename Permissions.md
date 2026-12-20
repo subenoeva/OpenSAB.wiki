@@ -32,6 +32,7 @@ outside the app is picked up when you return to it.
 | **Display over other apps** | Letting the app start your music player from the background while the phone is locked in a pocket | Android blocks that start |
 | **Notifications** (Android 13 and newer) | Showing the notification of the connection service | The service runs with nothing visible to tap, so there is no way back into the app from the status bar |
 | **Approximate location** | The weather forecast for where you are (see [[Weather]]) | The weather entry on the cluster stays empty |
+| **Precise location** | The ride log: the route is recorded while the bike is connected (see [[Ride Log]]). Only while the app is in use; the connection service covers the ride, so background location is never asked for | No ride is recorded. Everything else keeps working |
 | **Location turned on** | Not a permission: the phone's location switch | The forecast has nowhere to be asked for, even if the permission is granted |
 | **Microphone** | Dictating a reply to a message from the handlebar (see [[Messages]], [[Voice And Sounds]]) | No dictated replies. The fixed quick replies keep working |
 | **Contacts** | Finding who you are calling by name. Only read, never changed | Names are not looked up |
@@ -39,7 +40,8 @@ outside the app is picked up when you return to it.
 | **Answering calls** | A spare for dialers that publish a call without the actions to answer it | Nothing on the cluster depends on it today. On Android older than 12 the row is "Unavailable" and the cluster cannot be told about a call at all |
 | **Send SMS** | Sending text messages from the handlebar | The messages compose menu stays closed |
 
-The app also uses the internet, for the weather lookup only. Android grants that one without asking.
+The app also uses the internet, for the weather lookup and for the map tiles of a ride's map, fetched
+only when you open it. Android grants that one without asking.
 
 Each row says on it how it is granted: "Opens the Android dialog", "Opens a screen in Android
 settings" or "Opens the Android switch". Some can only be changed in Android's own settings.

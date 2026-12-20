@@ -11,27 +11,40 @@ server and no root.
   install it on a phone without it.
 - **A Honda motorcycle with a BTU.** See [[Compatible Bikes]].
 - No Google account and no Google Play Services are needed. The app declares no dependency on them.
-- Internet is used for one thing only: the weather forecast ([[Weather]]).
+- Internet is used for the weather forecast ([[Weather]]), the map tiles of a ride's map fetched
+  only when you open it ([[Ride Log]]), and optional in-app update checks against GitHub Releases
+  (never while connected to the bike, and toggleable in [[Settings]]).
 
 Some features need a newer Android. Incoming-call alerts need Android 12 or newer, and the
 notification permission is asked for on Android 13 or newer. See [[Permissions]].
 
-## With Obtainium (recommended)
+## Install from GitHub Releases
 
-[Obtainium](https://github.com/ImranR98/Obtainium) installs apps straight from their GitHub releases
-and tells you when there is a new version.
+There is no store listing. Install OpenSAB once directly from GitHub Releases:
 
-1. Install Obtainium on the phone, from its page.
-2. In Obtainium, tap **Add App**, paste `https://github.com/subenoeva/OpenSAB` and tap **Add**.
-   On the phone, the **Get it on Obtainium** badge on the project's main page does the same.
-3. Tap **Install**. New releases show up in Obtainium from then on, and install over the old one
-   keeping your settings and paired bikes.
+1. On your phone, open the [latest release](https://github.com/subenoeva/OpenSAB/releases/latest)
+   and download the signed `.apk` (a `.sha256` checksum file is published alongside it).
+2. Open the APK on your phone. Android will ask you to allow installing apps from the browser or
+   file manager you used.
 
-## Get the APK
+## Automatic in-app updates
 
-There is no store listing. Each release on the project's **Releases** page carries a signed APK and
-a `.sha256` file with its checksum. Download both, check that the checksum matches, and open the APK
-on the phone. Later releases install over it and keep your settings and paired bikes.
+After the initial install, OpenSAB updates itself directly from GitHub Releases — no third-party
+updater app is needed:
+
+1. On startup (only when not connected to the motorcycle), OpenSAB checks GitHub Releases for a
+   newer version.
+2. When an update is available, a banner appears on the home screen (and under **Settings › App
+   updates**). Tap it to read the release notes and download the verified APK with live progress.
+3. The first time you install an update from inside OpenSAB, the update sheet links straight to
+   Android's **Install unknown apps** toggle for OpenSAB. Once enabled, tapping **Install** hands
+   the verified APK directly to the Android package installer and keeps your settings and paired
+   bikes.
+
+You can check manually at any time or disable automatic startup checks under **Settings › App
+updates**.
+
+## Build from source
 
 A build you make yourself is signed with your own debug key, so it cannot update a release APK, or
 the other way round: uninstall one before installing the other. A debug build is also the one that
@@ -44,8 +57,7 @@ To build it you need JDK 17 or newer and the Android SDK 37. From the project fo
 3. Copy it to the phone and open it, or run `./gradlew :app:installDebug` with the phone connected
    over USB debugging.
 
-Android will ask you to allow installing apps from the source you used (a browser or a file
-manager). More detail on building is on [[Building And Testing]].
+More detail on building is on [[Building And Testing]].
 
 ## Coming from Honda's app
 
