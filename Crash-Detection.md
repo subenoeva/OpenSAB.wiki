@@ -2,6 +2,10 @@
 
 OpenSAB has a local crash detection (eCall) feature that watches your phone's accelerometer while you are connected to the bike. If it detects a heavy impact followed by stillness, it puts a countdown on the motorcycle cluster and sends an emergency SMS with your GPS location if you do not cancel it.
 
+> **Known issue in v1.1.1 and earlier: the SOS may not be sent if the bike disconnects.** If the Bluetooth link drops after a crash, for example because the bike loses power or the phone is thrown clear, the countdown stops without warning and no SMS goes out. A fix is in progress. Until it is released, do not rely on this feature to call for help.
+>
+> Also check that the **SMS** permission is granted. The app does not warn you if it is missing, and without it the SOS cannot be sent. While the bike shows its own screens instead of OpenSAB, the countdown is not visible there and the handlebar buttons do not cancel it: use the phone.
+
 It is **off by default**. Even when switched on, it only runs while a Bluetooth session with the bike is active, and only if you have entered an emergency phone number.
 
 ## How detection works
