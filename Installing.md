@@ -24,11 +24,13 @@ OpenSAB is not on Google Play. Install it once from GitHub Releases:
 
 Once installed, OpenSAB updates itself from GitHub Releases without a third-party store or updater app:
 
-1. On startup (only while disconnected from the bike), OpenSAB checks GitHub Releases for a newer version.
+1. When you open the app, or after a ride once the bike disconnects, OpenSAB checks GitHub Releases for a newer version. It checks at most once a day and never while you're connected to the bike.
 2. When an update is ready, a banner appears on the home screen and under **Settings › App updates**. Tap it to view the release notes and download the APK.
 3. OpenSAB verifies the downloaded APK's SHA-256 checksum before handing it to Android's package installer. The first time you update in-app, it links straight to Android's **Install unknown apps** toggle for OpenSAB. Updating keeps all your settings and paired bikes.
 
-You can check manually or turn off automatic startup checks anytime under **Settings › App updates**.
+If a new version turns up while the app is in the background (typically right after a ride), you get one silent notification for it: no sound, no vibration, and only once per version. Tapping it opens the release notes. Android 13 and later only show it if you allowed notifications for OpenSAB.
+
+You can check manually anytime under **Settings › App updates**. Turning off **Check automatically** there stops both the background checks and the notification.
 
 ## Build from source
 

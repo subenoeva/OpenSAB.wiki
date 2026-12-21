@@ -14,7 +14,7 @@ No. Honda's Bluetooth unit only handles instrument cluster projection and left-h
 
 ## Does it work outside Europe (miles / °F)?
 
-Yes, as long as your bike actually has the Bluetooth module installed (some models, like certain US-market 650s, shipped without the BTU; see [[Compatible Bikes]]). Temperature defaults to `°F` on US-locale phones and `°C` everywhere else, and both temperature and [[Ride Log]] distance units (`km` / `miles`) can be changed in [[Settings]]. Turn-by-turn navigation distances are read straight from Google Maps notifications, so they match whatever units Google Maps uses.
+Yes, as long as your bike actually has the Bluetooth module installed (some models, like certain US-market 650s, shipped without the BTU; see [[Compatible Bikes]]). Temperature defaults to `°F` on US-locale phones and `°C` everywhere else, and both temperature and [[Ride Log]] distance units (`km` / `miles`) can be changed in [[Settings]]. Turn-by-turn distances use the units displayed in the active navigation app.
 
 ## Do I need an account?
 
@@ -40,7 +40,7 @@ OpenSAB keeps a Bluetooth link and a foreground service running while you ride, 
 
 ## Can I use another navigation app?
 
-Not yet. Right now OpenSAB only parses active turn-by-turn notifications from Google Maps. Waze, Calimoto, and other navigation apps do not appear on the cluster. See [[Navigation]].
+OpenSAB reads guidance from Google Maps, Organic Maps, and CoMaps. Starting a route by destination from OpenSAB requires Google Maps. Waze and Calimoto guidance does not appear on the cluster. See [[Navigation]].
 
 ## Which music apps work?
 
@@ -48,7 +48,7 @@ Any player that publishes standard Android media session controls, which covers 
 
 ## Why does it ask for notification access?
 
-OpenSAB reads notifications from your music player, phone dialer, messaging apps, and Google Maps so it can show what is playing, who is calling, incoming messages, and upcoming turns on the cluster. Without notification access, those cluster screens stay empty. Every permission and what stops working without it is listed in [[Permissions]].
+OpenSAB reads notifications from your music player, phone dialer, messaging apps, and supported navigation apps so it can show what is playing, who is calling, incoming messages, and upcoming turns on the cluster. Without notification access, those cluster screens stay empty. Every permission and what stops working without it is listed in [[Permissions]].
 
 ## Do I have to keep the app open?
 

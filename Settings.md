@@ -137,7 +137,7 @@ Debug builds also show a Cluster Lab launcher in this section.
 
 ### App updates
 
-Checks GitHub Releases directly for newer APKs, verifies the SHA-256 checksum after downloading, and hands the verified APK to Android's package installer when you tap **Install**. Includes **Check automatically** (on by default), which checks on app startup when not connected to the bike.
+Checks GitHub Releases directly for newer APKs, verifies the SHA-256 checksum after downloading, and hands the verified APK to Android's package installer when you tap **Install**. Includes **Check automatically** (on by default), which checks when you open the app or after a ride disconnects, at most once a day and never while connected to the bike. When a check run in the background finds a new version, you get one silent notification for it. Turn the toggle off and neither happens.
 
 ### About OpenSAB
 
